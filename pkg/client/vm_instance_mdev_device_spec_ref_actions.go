@@ -4,14 +4,15 @@ package client
 
 import (
 	"context"
-	"fmt"
+	"strings"
 
+	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/errors"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
 )
 
 var _ = param.BaseParam{} // avoid unused import
-var _ view.MapView // avoid unused import
+var _ view.MapView        // avoid unused import
 
 // QueryVmInstanceMdevDeviceSpecRef queries VmInstanceMdevDeviceSpecRef list
 func (cli *ZSClient) QueryVmInstanceMdevDeviceSpecRef(ctx context.Context, params *param.QueryParam) ([]view.VmInstanceMdevDeviceSpecRefInventoryView, error) {
@@ -21,9 +22,11 @@ func (cli *ZSClient) QueryVmInstanceMdevDeviceSpecRef(ctx context.Context, param
 
 func (cli *ZSClient) GetVmInstanceMdevDeviceSpecRef(ctx context.Context, vmInstanceUuid string, mdevSpecUuid string) (*view.VmInstanceMdevDeviceSpecRefInventoryView, error) {
 	var resp view.VmInstanceMdevDeviceSpecRefInventoryView
-	err := cli.GetWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, fmt.Sprintf("mdev-device-specs", mdevSpecUuid), "inventories", nil, &resp)
-	if err != nil {
+	if err := cli.Get(ctx, "v1/vm-instances/"+vmInstanceUuid+"/mdev-device-specs", mdevSpecUuid, nil, &resp); err != nil {
 		return nil, err
+	}
+	if !strings.EqualFold(resp.VmInstanceUuid, vmInstanceUuid) || !strings.EqualFold(resp.MdevSpecUuid, mdevSpecUuid) {
+		return nil, errors.ErrNotFound
 	}
 	return &resp, nil
 }

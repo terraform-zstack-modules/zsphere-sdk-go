@@ -3,6 +3,9 @@
 package client
 
 import (
+	"net/http"
+	"time"
+
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/util/httputils"
 )
 
@@ -28,8 +31,9 @@ type ZSConfig struct {
 
 	sessionId string
 
-	accessKeyId     string
-	accessKeySecret string
+	accessKeyId       string
+	accessKeySecret   string
+	accessKeyTimeZone *time.Location
 
 	accountName     string
 	accountUserName string
@@ -40,9 +44,11 @@ type ZSConfig struct {
 	retryInterval int // unit - second
 	retryTimes    int
 
-	readOnly  bool
-	debug     bool
-	proxyFunc httputils.TransportProxyFunc
+	readOnly     bool
+	debug        bool
+	proxyFunc    httputils.TransportProxyFunc
+	apiScheme    string
+	apiTransport *http.Transport
 }
 
 func NewZSConfig(hostname string, port int, contextPath string) *ZSConfig {
@@ -63,6 +69,13 @@ func (config *ZSConfig) AccessKey(accessKeyId, accessKeySecret string) *ZSConfig
 	config.accessKeyId = accessKeyId
 	config.accessKeySecret = accessKeySecret
 	config.authType = AuthTypeAccessKey
+	return config
+}
+
+// WithAccessKeyTimeZone sets the Date header location for clients created from
+// this configuration. A nil location uses the existing local zone behavior.
+func (config *ZSConfig) WithAccessKeyTimeZone(location *time.Location) *ZSConfig {
+	config.accessKeyTimeZone = location
 	return config
 }
 
@@ -108,5 +121,13 @@ func (config *ZSConfig) Debug(debug bool) *ZSConfig {
 
 func (config *ZSConfig) ProxyFunc(proxyFunc httputils.TransportProxyFunc) *ZSConfig {
 	config.proxyFunc = proxyFunc
+	return config
+}
+
+// WithAPITransport uses the supplied transport and scheme for management API
+// requests. API calls do not follow redirects or log raw SDK diagnostics.
+func (config *ZSConfig) WithAPITransport(scheme string, transport *http.Transport) *ZSConfig {
+	config.apiScheme = scheme
+	config.apiTransport = transport
 	return config
 }

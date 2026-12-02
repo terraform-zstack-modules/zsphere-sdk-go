@@ -17,7 +17,7 @@ var _ view.MapView // avoid unused import
 func (cli *ZSClient) CloneVmInstance(ctx context.Context, vmInstanceUuid string, params param.CloneVmInstanceParam) (*view.VmInstanceInventoryView, error) {
 	resp := view.VmInstanceInventoryView{}
 	if err := cli.PutWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, "actions", "", map[string]interface{}{
-		"cloneVmInstance": params.Params,
+		"cloneVmInstance": cloneVmInstanceRequest(params.Params),
 	}, &resp); err != nil {
 		return nil, err
 	}
