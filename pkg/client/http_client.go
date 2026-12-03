@@ -44,7 +44,8 @@ type ZSHttpClient struct {
 
 	sessionId string //  Valid when using account or user login authentication
 
-	httpClient *http.Client
+	httpClient        *http.Client
+	accessKeyTimeZone *time.Location
 }
 
 func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
@@ -52,8 +53,19 @@ func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
 	httpClient := httputils.GetAdaptiveTimeoutClient()
 	httputils.SetClientProxyFunc(httpClient, config.proxyFunc)
 	ts, _ := httpClient.Transport.(*http.Transport)
+	var origin *url.URL
+	if config.apiTransport != nil {
+		origin, _ = url.Parse((&ZSHttpClient{ZSConfig: config}).getRequestURL(""))
+		ts = config.apiTransport
+		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
 	httpClient.Transport = httputils.GetCheckTransport(ts,
 		func(req *http.Request) (func(resp *http.Response), error) {
+			if config.apiTransport != nil {
+				if origin == nil || req.URL.Scheme != origin.Scheme || req.URL.Host != origin.Host {
+					return nil, errors.Errorf("management request changed origin")
+				}
+			}
 			if !config.readOnly {
 				return nil, nil
 			}
@@ -61,8 +73,10 @@ func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
 				return nil, nil
 			}
 
-			url := req.URL.Path
-			uri := url[strings.Index(url, config.contextPath)+len(config.contextPath):]
+			uri, err := apiRequestPath(req.URL.String(), config.contextPath)
+			if err != nil {
+				return nil, err
+			}
 			// Authentication login
 			if req.Method == http.MethodPut && (uri == accountLoginPath || uri == userLoginPath) {
 				return nil, nil
@@ -75,8 +89,9 @@ func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
 			return nil, errors.Wrapf(errors.ErrAccountReadOnly, "%s %s", req.Method, req.URL.Path)
 		})
 	return &ZSHttpClient{
-		ZSConfig:   config,
-		httpClient: httpClient,
+		ZSConfig:          config,
+		httpClient:        httpClient,
+		accessKeyTimeZone: config.accessKeyTimeZone,
 	}
 }
 
@@ -142,6 +157,9 @@ func (cli *ZSHttpClient) ListWithRespKey(ctx context.Context, resource, response
 		return err
 	}
 
+	if resp == nil {
+		return errors.Errorf("empty management query response")
+	}
 	if len(responseKey) == 0 {
 		return resp.Unmarshal(retVal)
 	}
@@ -261,7 +279,9 @@ func (cli *ZSHttpClient) httpGet(ctx context.Context, urlStr string, async bool)
 		httpRespHeader, httpResp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.GET, urlStr, header, nil, cli.debug)
 		if err != nil {
 			if strings.Contains(err.Error(), "exceeded while awaiting headers") {
-				time.Sleep(time.Second * 5)
+				if err := waitForRetry(ctx, 5*time.Second); err != nil {
+					return "", nil, nil, err
+				}
 				continue
 			}
 			return "", nil, nil, errors.Wrapf(err, "%s %s", http.MethodGet, urlStr)
@@ -273,6 +293,9 @@ func (cli *ZSHttpClient) httpGet(ctx context.Context, urlStr string, async bool)
 	}
 
 	var location string
+	if resp == nil {
+		resp = jsonutils.NewDict()
+	}
 	if resp.Contains(responseKeyLocation) {
 		location, _ = resp.GetString(responseKeyLocation)
 		if !async {
@@ -329,6 +352,9 @@ func (cli *ZSHttpClient) httpPost(ctx context.Context, urlStr string, params jso
 	}
 
 	var location string
+	if resp == nil {
+		resp = jsonutils.NewDict()
+	}
 	if resp.Contains(responseKeyLocation) {
 		location, _ = resp.GetString(responseKeyLocation)
 		if !async {
@@ -371,7 +397,9 @@ func (cli *ZSHttpClient) PutWithAsync(ctx context.Context, resource, resourceId,
 	}
 
 	if len(responseKey) == 0 {
-		fmt.Println(resp.String())
+		if cli.apiTransport == nil {
+			fmt.Println(resp.String())
+		}
 		return location, resp.Unmarshal(retVal)
 	}
 
@@ -390,6 +418,9 @@ func (cli *ZSHttpClient) httpPut(ctx context.Context, urlStr string, params json
 	}
 
 	var location string
+	if resp == nil {
+		resp = jsonutils.NewDict()
+	}
 	if resp.Contains(responseKeyLocation) {
 		location, _ = resp.GetString(responseKeyLocation)
 		if !async {
@@ -442,6 +473,9 @@ func (cli *ZSHttpClient) httpDelete(ctx context.Context, urlStr string, async bo
 	}
 
 	var location string
+	if resp == nil {
+		resp = jsonutils.NewDict()
+	}
 	if resp.Contains(responseKeyLocation) {
 		location, _ = resp.GetString(responseKeyLocation)
 		if !async {
@@ -479,19 +513,18 @@ func (cli *ZSHttpClient) getURL(resource, resourceId, spec string) string {
 }
 
 func (cli *ZSHttpClient) getRequestURL(resource string) string {
-	if cli.port == 80 {
-		if cli.contextPath == "" {
-			return fmt.Sprintf("http://%s/%s", cli.hostname, resource)
-		} else {
-			return fmt.Sprintf("http://%s/%s/%s", cli.hostname, cli.contextPath, resource)
-		}
-	} else {
-		if cli.contextPath == "" {
-			return fmt.Sprintf("http://%s:%d/%s", cli.hostname, cli.port, resource)
-		} else {
-			return fmt.Sprintf("http://%s:%d/%s/%s", cli.hostname, cli.port, cli.contextPath, resource)
-		}
+	scheme := cli.apiScheme
+	if scheme == "" {
+		scheme = "http"
 	}
+	host := cli.hostname
+	if cli.port != 80 || scheme != "http" {
+		host = fmt.Sprintf("%s:%d", host, cli.port)
+	}
+	if cli.contextPath != "" {
+		resource = cli.contextPath + "/" + resource
+	}
+	return scheme + "://" + host + "/" + resource
 }
 
 func (cli *ZSHttpClient) getHeader(url, method string) (http.Header, error) {
@@ -511,15 +544,26 @@ func (cli *ZSHttpClient) getHeader(url, method string) (http.Header, error) {
 	}
 }
 
+func apiRequestPath(address, contextPath string) (string, error) {
+	u, err := url.Parse(address)
+	if err != nil {
+		return "", err
+	}
+	path := u.EscapedPath()
+	if prefix := "/" + strings.Trim(contextPath, "/"); prefix != "/" && strings.HasPrefix(path, prefix+"/") {
+		path = strings.TrimPrefix(path, prefix)
+	}
+	return path, nil
+}
+
 func (cli *ZSHttpClient) getLoginHeader(url, method string) (http.Header, error) {
 	if cli.authType != AuthTypeAccount && cli.authType != AuthTypeAccountUser {
 		return nil, errors.ErrNotSupported
 	}
 
-	contextPath := fmt.Sprintf("/%s", cli.contextPath)
-	uri := url[strings.Index(url, contextPath)+len(contextPath):]
-	if strings.Contains(url, "?") {
-		uri = uri[:strings.Index(uri, "?")]
+	uri, err := apiRequestPath(url, cli.contextPath)
+	if err != nil {
+		return nil, err
 	}
 
 	if uri == accountLoginPath || uri == userLoginPath {
@@ -549,17 +593,11 @@ func (cli *ZSHttpClient) getAccessKeyHeader(url, method string) (http.Header, er
 
 	header := http.Header{}
 
-	//loc, _ := time.LoadLocation("Asia/Shanghai")
-	//date := time.Now().In(loc).Format("Mon, 02 Jan 2006 15:04:05 MST")
-	//date := time.Now().In(time.UTC).Format("Mon, 02 Jan 2006 15:04:05 MST")
-	//date := time.Now().Local().Format("Mon, 02 Jan 2006 15:04:05 MST")
+	date := cli.accessKeyDate(time.Now())
 
-	date := formatDateForZStack(time.Now().Local())
-
-	contextPath := fmt.Sprintf("/%s", cli.contextPath)
-	uri := url[strings.Index(url, contextPath)+len(contextPath):]
-	if strings.Contains(url, "?") {
-		uri = uri[:strings.Index(uri, "?")]
+	uri, err := apiRequestPath(url, cli.contextPath)
+	if err != nil {
+		return nil, err
 	}
 
 	hmac := hmac.New(sha1.New, []byte(cli.accessKeySecret))
@@ -571,6 +609,16 @@ func (cli *ZSHttpClient) getAccessKeyHeader(url, method string) (http.Header, er
 	header.Add(headerKeyAuthorization, authorization)
 	header.Add(headerKeyDate, date)
 	return header, nil
+}
+
+func (cli *ZSHttpClient) accessKeyDate(now time.Time) string {
+	if cli.accessKeyTimeZone == nil {
+		return formatDateForZStack(now.Local())
+	}
+	if cli.accessKeyTimeZone == time.UTC {
+		return now.UTC().Format(http.TimeFormat)
+	}
+	return formatDateForZStack(now.In(cli.accessKeyTimeZone))
 }
 
 func (cli *ZSHttpClient) Wait(ctx context.Context, location, responseKey string, retVal interface{}) error {
@@ -597,7 +645,22 @@ func (cli *ZSHttpClient) Wait(ctx context.Context, location, responseKey string,
 func (cli *ZSHttpClient) httpWait(ctx context.Context, header http.Header, action string, requestURL string, params jsonutils.JSONObject, location string) (http.Header, jsonutils.JSONObject, error) {
 
 	configHost := fmt.Sprintf("%s:%d", cli.hostname, cli.port)
-	if !strings.Contains(location, configHost) {
+	if cli.apiTransport != nil {
+		callback, err := url.Parse(location)
+		if err != nil || callback.User != nil {
+			return nil, nil, errors.Errorf("invalid management callback address")
+		}
+		origin, _ := url.Parse(cli.getRequestURL(""))
+		apiJobs := "/" + strings.Trim(cli.contextPath, "/") + "/v1/api-jobs/"
+		if origin == nil {
+			return nil, nil, errors.Errorf("invalid management origin")
+		}
+		if !strings.HasPrefix(callback.Path, apiJobs) && (callback.Scheme != origin.Scheme || callback.Host != origin.Host) {
+			return nil, nil, errors.Errorf("management callback changed origin")
+		}
+		callback.Scheme, callback.Host = origin.Scheme, origin.Host
+		location = callback.String()
+	} else if !strings.Contains(location, configHost) {
 		splitRegex := "/zstack/v1/api-jobs"
 		parts := strings.Split(location, splitRegex)
 		if len(parts) > 1 {
@@ -606,9 +669,26 @@ func (cli *ZSHttpClient) httpWait(ctx context.Context, header http.Header, actio
 		}
 	}
 
+	resign := cli.authType == AuthTypeAccessKey && cli.accessKeyTimeZone != nil
+	if resign && cli.apiTransport == nil {
+		callback, err := url.Parse(location)
+		origin, _ := url.Parse(cli.getRequestURL(""))
+		if err != nil || origin == nil || callback.User != nil || callback.Scheme != origin.Scheme || callback.Host != origin.Host {
+			return nil, nil, errors.Errorf("management callback changed origin")
+		}
+	}
 	return retryCallback(ctx, func() (http.Header, jsonutils.JSONObject, error) {
-
-		resp, err := httputils.Request(cli.httpClient, ctx, httputils.GET, location, header, nil, cli.debug)
+		requestHeader := header
+		if resign {
+			signed, err := cli.getAccessKeyHeader(location, http.MethodGet)
+			if err != nil {
+				return nil, nil, err
+			}
+			requestHeader = header.Clone()
+			requestHeader.Set(headerKeyAuthorization, signed.Get(headerKeyAuthorization))
+			requestHeader.Set(headerKeyDate, signed.Get(headerKeyDate))
+		}
+		resp, err := httputils.Request(cli.httpClient, ctx, httputils.GET, location, requestHeader, nil, cli.debug)
 		if err != nil {
 			return nil, nil, errors.Wrap(err, fmt.Sprintf("wait location %s", location))
 		}
@@ -618,18 +698,21 @@ func (cli *ZSHttpClient) httpWait(ctx context.Context, header http.Header, actio
 				httputils.CloseResponse(resp)
 				return nil, nil, errors.NewJobRunningError(fmt.Sprintf("StatusCode: %d, Job Still Running", resp.StatusCode))
 			}
-			_, result, err := parseJSONResponseForHttpWait(resp, cli.debug)
-			return nil, nil, fmt.Errorf("StatusCode: %d, Reponse: %v, Error: %v", resp.StatusCode, result, err)
+			_, _, err := parseJSONResponseForHttpWait(resp, cli.debug, cli.apiTransport == nil)
+			if err != nil {
+				return nil, nil, err
+			}
+			return nil, nil, errors.Errorf("unexpected API job response status %d", resp.StatusCode)
 		}
 
-		return parseJSONResponseForHttpWait(resp, cli.debug)
-	}, action, requestURL, params.String(), cli.retryInterval, cli.retryTimes)
+		return parseJSONResponseForHttpWait(resp, cli.debug, cli.apiTransport == nil)
+	}, action, requestURL, params.String(), cli.retryInterval, cli.retryTimes, cli.apiTransport == nil)
 }
 
-func parseJSONResponseForHttpWait(resp *http.Response, debug bool) (http.Header, jsonutils.JSONObject, error) {
+func parseJSONResponseForHttpWait(resp *http.Response, debug, logErrors bool) (http.Header, jsonutils.JSONObject, error) {
 	resultHeader, result, err := httputils.ParseJSONResponse("", resp, nil, debug)
 	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
+		if logErrors && strings.Contains(err.Error(), "not found") {
 			golog.Errorf("httpWait not found %s", err.Error())
 			return nil, nil, err //errors.ErrNotFound
 		}
@@ -639,7 +722,7 @@ func parseJSONResponseForHttpWait(resp *http.Response, debug bool) (http.Header,
 	return resultHeader, result, nil
 }
 
-func retryCallback(ctx context.Context, fn func() (http.Header, jsonutils.JSONObject, error), action, requestURL, params string, interval, retryTimes int) (http.Header, jsonutils.JSONObject, error) {
+func retryCallback(ctx context.Context, fn func() (http.Header, jsonutils.JSONObject, error), action, requestURL, params string, interval, retryTimes int, logRetries bool) (http.Header, jsonutils.JSONObject, error) {
 	for {
 		// Check if context is cancelled before each retry
 		select {
@@ -658,10 +741,25 @@ func retryCallback(ctx context.Context, fn func() (http.Header, jsonutils.JSONOb
 				return header, body, err
 			}
 
-			golog.Debugf("Wait for job %s %s %s complete , lastest result ： %s", action, requestURL, params, err.Error())
-			time.Sleep(time.Duration(interval) * time.Second)
+			if logRetries {
+				golog.Debugf("Wait for job %s %s %s complete , lastest result ： %s", action, requestURL, params, err.Error())
+			}
+			if err := waitForRetry(ctx, time.Duration(interval)*time.Second); err != nil {
+				return nil, nil, err
+			}
 			retryTimes--
 		}
+	}
+}
+
+func waitForRetry(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 

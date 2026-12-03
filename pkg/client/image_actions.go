@@ -78,7 +78,7 @@ func (cli *ZSClient) SyncImage(ctx context.Context, imageStoreUuid string, param
 }
 // ExpungeImage operates on Image
 func (cli *ZSClient) ExpungeImage(ctx context.Context, uuid string, params param.ExpungeImageParam) error {
-	return cli.Put(ctx, "v1/images", uuid, map[string]interface{}{
+	return cli.PutWithSpec(ctx, "v1/images", uuid, "actions", "", map[string]interface{}{
 		"expungeImage": params.Params,
 	}, nil)
 }

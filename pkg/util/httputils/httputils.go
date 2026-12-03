@@ -481,7 +481,7 @@ func requestInternal(client sClient, ctx context.Context, method THttpMethod, ur
 		header = http.Header{}
 	}
 
-	req, err := http.NewRequest(string(method), urlStr, body)
+	req, err := http.NewRequestWithContext(ctx, string(method), urlStr, body)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -521,7 +521,9 @@ func requestInternal(client sClient, ctx context.Context, method THttpMethod, ur
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		red(err.Error())
+		if debug {
+			red(err.Error())
+		}
 		return req, nil, err
 	}
 	encoding := resp.Header.Get("Content-Encoding")
@@ -788,6 +790,9 @@ func ParseJSONResponse(reqBody string, resp *http.Response, err error, debug boo
 		}
 		if ce.Code == 0 {
 			ce.Code = resp.StatusCode
+		}
+		if jrbody2 == nil {
+			return nil, nil, ce
 		}
 		if edetail := jsonutils.GetAnyString(jrbody2, []string{"message", "detail", "details", "error_msg"}); len(edetail) > 0 {
 			ce.Details = edetail

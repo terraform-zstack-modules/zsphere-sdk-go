@@ -424,7 +424,8 @@ func (cli *ZSClient) AttachPrimaryStorageToCluster(ctx context.Context, clusterU
 // AttachL2NetworkToCluster operates on L2NetworkToCluster
 func (cli *ZSClient) AttachL2NetworkToCluster(ctx context.Context, l2NetworkUuid, clusterUuid string, params param.AttachL2NetworkToClusterParam) (*view.L2NetworkInventoryView, error) {
 	resp := view.L2NetworkInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/l2-networks/%s/clusters/%s", l2NetworkUuid, clusterUuid), "inventory", params, &resp); err != nil {
+	request := l2ClusterAttachRequest{BaseParam: params.BaseParam, Params: params.Params}
+	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/l2-networks/%s/clusters/%s", l2NetworkUuid, clusterUuid), "inventory", request, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil
@@ -1056,9 +1057,9 @@ func (cli *ZSClient) CreateDataVolumeFromVolumeSnapshot(ctx context.Context, vol
 	return &resp, nil
 }
 
-// DetachIsoFromVmInstance operates on IsoFromVmInstance
-func (cli *ZSClient) DetachIsoFromVmInstance(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+// DetachIsoFromVmInstance ejects the VM's single mounted ISO.
+func (cli *ZSClient) DetachIsoFromVmInstance(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "iso", "", nil)
 }
 
 // DetachSecurityGroupFromL3Network operates on SecurityGroupFromL3Network
@@ -1691,9 +1692,10 @@ func (cli *ZSClient) GetCandidateHostKernelInterfaces(ctx context.Context) (*vie
 	return &resp, nil
 }
 
-// RemoveVmNicFromLoadBalancer removes VmNicFromLoadBalancer
-func (cli *ZSClient) RemoveVmNicFromLoadBalancer(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/load-balancers/listeners", uuid, string(deleteMode))
+// RemoveVmNicFromLoadBalancer requires explicit NIC UUIDs.
+// Deprecated: Use RemoveVmNicsFromLoadBalancerListener.
+func (cli *ZSClient) RemoveVmNicFromLoadBalancer(_ context.Context, _ string, _ param.DeleteMode) error {
+	return fmt.Errorf("NIC UUIDs are required; use RemoveVmNicsFromLoadBalancerListener")
 }
 
 // CalculateResourceSpending operates on ResourceSpending
@@ -4706,9 +4708,10 @@ func (cli *ZSClient) PageLocalRaidPhysicalDrive(ctx context.Context, params *par
 	return localRaidPhysicalDrives, total, err
 }
 
-// RemoveHostRouteFromL3Network removes HostRouteFromL3Network
-func (cli *ZSClient) RemoveHostRouteFromL3Network(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/l3-networks", uuid, string(deleteMode))
+// RemoveHostRouteFromL3Network requires a route prefix.
+// Deprecated: Use RemoveHostRouteFromL3NetworkByPrefix.
+func (cli *ZSClient) RemoveHostRouteFromL3Network(_ context.Context, _ string, _ param.DeleteMode) error {
+	return fmt.Errorf("a host route prefix is required; use RemoveHostRouteFromL3NetworkByPrefix")
 }
 
 // BackupStorageMigrateImage operates on StorageMigrateImage
@@ -6758,9 +6761,9 @@ func (cli *ZSClient) SetImageBootMode(ctx context.Context, uuid string, params p
 	return &resp, nil
 }
 
-// DetachDataVolumeFromVm operates on DataVolumeFromVm
-func (cli *ZSClient) DetachDataVolumeFromVm(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/volumes", uuid, string(deleteMode))
+// DetachDataVolumeFromVm detaches a volume. DeleteMode is retained for source compatibility.
+func (cli *ZSClient) DetachDataVolumeFromVm(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	return cli.DeleteWithSpec(ctx, "v1/volumes", uuid, "vm-instances", "", nil)
 }
 
 // DetachAutoScalingTemplateFromGroup operates on AutoScalingTemplateFromGroup
@@ -7710,9 +7713,10 @@ func (cli *ZSClient) DeleteDataVolume(ctx context.Context, uuid string, deleteMo
 	return cli.Delete(ctx, "v1/volumes", uuid, string(deleteMode))
 }
 
-// DeleteVmNicFromSecurityGroup deletes VmNicFromSecurityGroup
-func (cli *ZSClient) DeleteVmNicFromSecurityGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/security-groups", uuid, string(deleteMode))
+// DeleteVmNicFromSecurityGroup requires an explicit NIC UUID.
+// Deprecated: Use SubmitRemoveVmNicFromSecurityGroup to obtain an operation receipt.
+func (cli *ZSClient) DeleteVmNicFromSecurityGroup(_ context.Context, _ string, _ param.DeleteMode) error {
+	return fmt.Errorf("a NIC UUID is required; use SubmitRemoveVmNicFromSecurityGroup")
 }
 
 // UpdateTag updates Tag

@@ -63,7 +63,7 @@ func (cli *ZSClient) PageEip(ctx context.Context, params *param.QueryParam) ([]v
 	total, err := cli.Page(ctx, "v1/eips", params, &eips)
 	return eips, total, err
 }
-// DetachEip operates on Eip
-func (cli *ZSClient) DetachEip(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/eips", uuid, string(deleteMode))
+// DetachEip removes the EIP's NIC binding.
+func (cli *ZSClient) DetachEip(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	return cli.DeleteWithSpec(ctx, "v1/eips", uuid, "vm-instances/nics", "", nil)
 }

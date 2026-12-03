@@ -5,6 +5,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"net/url"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -60,6 +61,7 @@ func (cli *ZSClient) PageSecurityGroupRule(ctx context.Context, params *param.Qu
 	return securityGroupRules, total, err
 }
 // DeleteSecurityGroupRule deletes SecurityGroupRule
-func (cli *ZSClient) DeleteSecurityGroupRule(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/security-groups/rules", uuid, string(deleteMode))
+func (cli *ZSClient) DeleteSecurityGroupRule(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	query := url.Values{"ruleUuids": {uuid}}
+	return cli.DeleteWithSpec(ctx, "v1/security-groups/rules", "", "", query.Encode(), nil)
 }

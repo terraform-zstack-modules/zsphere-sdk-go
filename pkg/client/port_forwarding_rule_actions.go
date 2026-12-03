@@ -13,9 +13,9 @@ import (
 var _ = param.BaseParam{} // avoid unused import
 var _ view.MapView // avoid unused import
 
-// DetachPortForwardingRule operates on PortForwardingRule
-func (cli *ZSClient) DetachPortForwardingRule(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/port-forwarding", uuid, string(deleteMode))
+// DetachPortForwardingRule removes the forwarding rule's NIC binding.
+func (cli *ZSClient) DetachPortForwardingRule(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	return cli.DeleteWithSpec(ctx, "v1/port-forwarding", uuid, "vm-instances/nics", "", nil)
 }
 // DeletePortForwardingRule deletes PortForwardingRule
 func (cli *ZSClient) DeletePortForwardingRule(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
