@@ -15,7 +15,10 @@ var _ view.MapView // avoid unused import
 
 // RemoveSNSDingTalkAtPerson removes SNSDingTalkAtPerson
 func (cli *ZSClient) RemoveSNSDingTalkAtPerson(ctx context.Context, endpointUuid string, phoneNumber string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/ding-talk", endpointUuid, fmt.Sprintf("at-persons/%s", phoneNumber), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(endpointUuid, phoneNumber); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/ding-talk", endpointUuid, fmt.Sprintf("at-persons/%s", phoneNumber), deleteModeQuery(deleteMode), nil)
 }
 // AddSNSDingTalkAtPerson adds SNSDingTalkAtPerson
 func (cli *ZSClient) AddSNSDingTalkAtPerson(ctx context.Context, params param.AddSNSDingTalkAtPersonParam) (*view.SNSDingTalkAtPersonInventoryView, error) {

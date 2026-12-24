@@ -2,6 +2,24 @@
 
 **Unreleased changes against v1.1.4 (77cdf0c).** The reference management source is f47403fa. Selected operations passed lab checks on ZSVirt 1.2.0.60. A published module still requires independent verification.
 
+## Action migration and regeneration checks
+
+A missing scope now stops the request locally. Use the typed methods in [delete targets](../../../pkg/client/delete_targets.go) and [action results](../../../pkg/client/action_results.go). Existing signatures remain available. Check errors before relying on a previous call pattern.
+
+| Intent | Required input and effect |
+|---|---|
+| Delete NIC QoS | Call `DeleteNicQosWithTargets(ctx, nicID, "in", mode)` or use `"out"`. The route uses a NIC UUID even though it starts with vm-instances. Check both directions afterwards. |
+| Remove an address | Supply the VM, L3 and IP to `DeleteVmStaticIpWithTargets`. Supply the L3 and explicit used IP IDs to `DeleteIpAddressWithTargets`. |
+| Detach a tag, host or network service | Use `DetachTagFromResourcesWithTargets` with a nonempty resource list, `DetachDataVolumeFromHostWithTargets` with both IDs, or `DetachNetworkServiceFromL3NetworkWithTargets` with the L3 and service name. |
+| Delete a VM setting or QoS | Single-ID methods for HA level, SSH key, XML hook, console password, XML, boot mode, volume QoS and VIP QoS address subresources. Check platform defaults for port and QoS scope. |
+| Read or write multiple results | Prefer the corresponding `List` method, including for writes. Legacy single-result wrappers return ErrNotFound for zero rows or ErrDuplicateId for multiple rows. The write may already have completed. Reconcile before retrying. |
+| Read with required filters | Use the indicated `WithParams` or `List` method with the generated ParamDetail. For example, `GetResourceNamesList` sends each UUID as a separate query value. |
+| Submit a backup, volume template or CDP operation | Use the corresponding `Submit` method with its volume or task ID. The old Async signature lacks that ID and returns an error before submission. |
+
+Global billing cleanup and the unconfirmed multicast rendezvous and flow-meter network removal methods reject the old single-ID form. Plugin availability and route semantics require verification on each release target.
+
+After generating or importing actions, run `go test -count=1 ./pkg/client ./pkg/unit_test`. [Deletion tests](../../../pkg/client/delete_targets_test.go) pin method, path, and selectors. [Action tests](../../../pkg/client/action_contract_test.go) check duplicate resource deletion routes, missing IDs, response cardinality and async requests. Verify new routes against platform contracts and add independent mock cases before site tests. A passing test cannot prove an uninstalled plugin is compatible.
+
 ## Migration
 
 | Operation | Caller action | Local test |

@@ -67,7 +67,7 @@ func (cli *ZSClient) SubmitDestroyVmInstance(ctx context.Context, uuid string, m
 	if err := checkIDs(uuid); err != nil {
 		return "", nil, err
 	}
-	address := cli.getDeleteURL("v1/vm-instances", uuid, "", "deleteMode="+string(mode))
+	address := cli.getDeleteURL("v1/vm-instances", uuid, "", deleteModeQuery(mode))
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
 	if err == nil && receipt == "" {
 		receipt = headers.Get("Location")

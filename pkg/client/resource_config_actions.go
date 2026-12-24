@@ -36,5 +36,8 @@ func (cli *ZSClient) UpdateResourceConfig(ctx context.Context, category string, 
 }
 // DeleteResourceConfig deletes ResourceConfig
 func (cli *ZSClient) DeleteResourceConfig(ctx context.Context, category string, name string, resourceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/resource-configurations", category, fmt.Sprintf("%s/%s", name, resourceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(category, name, resourceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/resource-configurations", category, fmt.Sprintf("%s/%s", name, resourceUuid), deleteModeQuery(deleteMode), nil)
 }

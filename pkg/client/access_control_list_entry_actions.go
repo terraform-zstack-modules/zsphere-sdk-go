@@ -15,7 +15,10 @@ var _ view.MapView // avoid unused import
 
 // RemoveAccessControlListEntry removes AccessControlListEntry
 func (cli *ZSClient) RemoveAccessControlListEntry(ctx context.Context, aclUuid string, uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/access-control-lists", aclUuid, fmt.Sprintf("ipentries/%s", uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(aclUuid, uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/access-control-lists", aclUuid, fmt.Sprintf("ipentries/%s", uuid), deleteModeQuery(deleteMode), nil)
 }
 // AddAccessControlListEntry adds AccessControlListEntry
 func (cli *ZSClient) AddAccessControlListEntry(ctx context.Context, aclUuid string, params param.AddAccessControlListEntryParam) (*view.AccessControlListEntryInventoryView, error) {

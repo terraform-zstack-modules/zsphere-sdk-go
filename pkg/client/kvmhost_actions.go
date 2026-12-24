@@ -24,17 +24,7 @@ func (cli *ZSClient) AddKVMHost(ctx context.Context, params param.AddKVMHostPara
 
 // AddKVMHostAsync Async
 func (cli *ZSClient) AddKVMHostAsync(ctx context.Context, params param.AddKVMHostParam) (string, error) {
-
-	resource := "hosts/kvm"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/hosts/kvm", "", params, nil, true)
 }
 // UpdateKVMHost updates KVMHost
 func (cli *ZSClient) UpdateKVMHost(ctx context.Context, uuid string, params param.UpdateKVMHostParam) (*view.HostInventoryView, error) {

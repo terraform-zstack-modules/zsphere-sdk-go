@@ -25,7 +25,7 @@ func (cli *ZSClient) UpdateLogConfiguration(ctx context.Context, params param.Up
 }
 // DeleteLogConfiguration deletes LogConfiguration
 func (cli *ZSClient) DeleteLogConfiguration(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/log/configurations/log4j2", uuid, string(deleteMode))
+	return missingTarget("DeleteLogConfigurationWithTargets")
 }
 // AddLogConfiguration adds LogConfiguration
 func (cli *ZSClient) AddLogConfiguration(ctx context.Context, params param.AddLogConfigurationParam) (*view.JsonLabelInventoryView, error) {
@@ -37,9 +37,5 @@ func (cli *ZSClient) AddLogConfiguration(ctx context.Context, params param.AddLo
 }
 // GetLogConfiguration gets LogConfiguration by uuid
 func (cli *ZSClient) GetLogConfiguration(ctx context.Context) (*view.JsonLabelInventoryView, error) {
-	var resp view.JsonLabelInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/log/configurations", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetLogConfigurationList(ctx))
 }

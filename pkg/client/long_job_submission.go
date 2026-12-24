@@ -20,6 +20,9 @@ func (cli *ZSClient) SubmitCleanLongJob(ctx context.Context, uuid string, params
 }
 
 func (cli *ZSClient) submitLongJobAction(ctx context.Context, uuid, action string, detail any) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	address := cli.getPutURL("v1/longjobs", uuid, "actions")
 	receipt, headers, response, err := cli.httpPut(ctx, address, jsonMarshal(map[string]any{action: detail}), true)
 	if err == nil && receipt == "" {

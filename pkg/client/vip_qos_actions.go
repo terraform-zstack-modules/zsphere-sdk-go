@@ -14,15 +14,11 @@ var _ view.MapView // avoid unused import
 
 // DeleteVipQos deletes VipQos
 func (cli *ZSClient) DeleteVipQos(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vips", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vips", uuid, "vip-qos", deleteModeQuery(deleteMode), nil)
 }
 // GetVipQos gets VipQos by uuid
 func (cli *ZSClient) GetVipQos(ctx context.Context, uuid string) (*view.VipQosInventoryView, error) {
-	var resp view.VipQosInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vip", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVipQosList(ctx, uuid))
 }
 // SetVipQos operates on VipQos
 func (cli *ZSClient) SetVipQos(ctx context.Context, uuid string, params param.SetVipQosParam) (*view.VipQosInventoryView, error) {

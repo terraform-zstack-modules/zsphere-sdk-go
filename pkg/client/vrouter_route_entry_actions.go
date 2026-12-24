@@ -15,7 +15,10 @@ var _ view.MapView // avoid unused import
 
 // DeleteVRouterRouteEntry deletes VRouterRouteEntry
 func (cli *ZSClient) DeleteVRouterRouteEntry(ctx context.Context, routeTableUuid string, uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/vrouter-route-tables", routeTableUuid, fmt.Sprintf("route-entries/%s", uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(routeTableUuid, uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/vrouter-route-tables", routeTableUuid, fmt.Sprintf("route-entries/%s", uuid), deleteModeQuery(deleteMode), nil)
 }
 // QueryVRouterRouteEntry queries VRouterRouteEntry list
 func (cli *ZSClient) QueryVRouterRouteEntry(ctx context.Context, params *param.QueryParam) ([]view.VRouterRouteEntryInventoryView, error) {

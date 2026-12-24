@@ -15,11 +15,7 @@ var _ view.MapView // avoid unused import
 
 // GetVirtualRouterSoftwareVersion gets VirtualRouterSoftwareVersion by uuid
 func (cli *ZSClient) GetVirtualRouterSoftwareVersion(ctx context.Context) (*view.VirtualRouterSoftwareVersionInventoryView, error) {
-	var resp view.VirtualRouterSoftwareVersionInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers/softwareversion", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVirtualRouterSoftwareVersionList")
 }
 // UpdateVirtualRouterSoftwareVersion updates VirtualRouterSoftwareVersion
 func (cli *ZSClient) UpdateVirtualRouterSoftwareVersion(ctx context.Context, uuid string, params param.UpdateVirtualRouterSoftwareVersionParam) (*view.VirtualRouterSoftwareVersionInventoryView, error) {

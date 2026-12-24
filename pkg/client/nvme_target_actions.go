@@ -4,7 +4,6 @@ package client
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -35,9 +34,5 @@ func (cli *ZSClient) PageNvmeTarget(ctx context.Context, params *param.QueryPara
 }
 // RefreshNvmeTarget operates on NvmeTarget
 func (cli *ZSClient) RefreshNvmeTarget(ctx context.Context, params param.RefreshNvmeTargetParam) (*view.NvmeTargetInventoryView, error) {
-	resp := view.NvmeTargetInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/storage-devices/nvme/controllers"), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.RefreshNvmeTargetList(ctx, params))
 }

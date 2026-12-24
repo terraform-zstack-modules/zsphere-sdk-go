@@ -15,7 +15,10 @@ var _ view.MapView // avoid unused import
 
 // RemoveSNSWeComAtPerson removes SNSWeComAtPerson
 func (cli *ZSClient) RemoveSNSWeComAtPerson(ctx context.Context, endpointUuid string, userId string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/we-com", endpointUuid, fmt.Sprintf("at-persons/%s", userId), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(endpointUuid, userId); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/we-com", endpointUuid, fmt.Sprintf("at-persons/%s", userId), deleteModeQuery(deleteMode), nil)
 }
 // AddSNSWeComAtPerson adds SNSWeComAtPerson
 func (cli *ZSClient) AddSNSWeComAtPerson(ctx context.Context, params param.AddSNSWeComAtPersonParam) (*view.SNSWeComAtPersonInventoryView, error) {

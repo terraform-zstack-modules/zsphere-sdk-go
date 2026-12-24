@@ -4,7 +4,6 @@ package client
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -15,15 +14,11 @@ var _ view.MapView // avoid unused import
 
 // DeleteResourceAttributeValue deletes ResourceAttributeValue
 func (cli *ZSClient) DeleteResourceAttributeValue(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/resource-attributes", uuid, string(deleteMode))
+	return missingTarget("DeleteResourceAttributeValueWithTargets")
 }
 // CreateResourceAttributeValue creates ResourceAttributeValue
 func (cli *ZSClient) CreateResourceAttributeValue(ctx context.Context, keyUuid string, params param.CreateResourceAttributeValueParam) (*view.CreateResourceAttributeResultView, error) {
-	resp := view.CreateResourceAttributeResultView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/resource-attributes/%s/resources", keyUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.CreateResourceAttributeValueList(ctx, keyUuid, params))
 }
 // QueryResourceAttributeValue queries ResourceAttributeValue list
 func (cli *ZSClient) QueryResourceAttributeValue(ctx context.Context, params *param.QueryParam) ([]view.ResourceAttributeValueInventoryView, error) {

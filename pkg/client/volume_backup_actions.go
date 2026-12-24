@@ -58,15 +58,5 @@ func (cli *ZSClient) CreateVolumeBackup(ctx context.Context, volumeUuid string, 
 
 // CreateVolumeBackupAsync Async
 func (cli *ZSClient) CreateVolumeBackupAsync(ctx context.Context, params param.CreateVolumeBackupParam) (string, error) {
-
-	resource := "volumes/{volumeUuid}/volume-backups"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return "", missingActionParams("SubmitCreateVolumeBackup")
 }

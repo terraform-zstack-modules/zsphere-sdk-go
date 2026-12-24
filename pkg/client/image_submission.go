@@ -20,6 +20,9 @@ func (cli *ZSClient) SubmitUpdateImage(ctx context.Context, uuid string, request
 }
 
 func (cli *ZSClient) SubmitDeleteImage(ctx context.Context, uuid string, storage []string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(storage...); err != nil {
+		return "", nil, err
+	}
 	query := url.Values{"backupStorageUuids": storage, "deleteMode": {"Permissive"}}
 	return cli.submitNetworkServiceDelete(ctx, "v1/images", uuid, "", query)
 }
@@ -38,6 +41,9 @@ func (cli *ZSClient) SubmitSyncImage(ctx context.Context, storage string) (strin
 }
 
 func (cli *ZSClient) SubmitCreateDataVolumeTemplateFromVolume(ctx context.Context, volume string, request param.CreateDataVolumeTemplateFromVolumeParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(volume); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/images/data-volume-templates/from/volumes/"+volume, request)
 }
 

@@ -65,6 +65,9 @@ func (cli *ZSClient) submitVolumeResize(ctx context.Context, resource, uuid stri
 
 // SubmitDeleteDataVolume follows the server's deletion policy and preserves its receipt.
 func (cli *ZSClient) SubmitDeleteDataVolume(ctx context.Context, uuid string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	query := url.Values{"deleteMode": {string(param.DeleteModePermissive)}}
 	address := cli.getDeleteURL("v1/volumes", uuid, "", query.Encode())
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
@@ -85,6 +88,9 @@ func (cli *ZSClient) SubmitExpungeDataVolume(ctx context.Context, uuid string) (
 }
 
 func (cli *ZSClient) submitDataVolumeAction(ctx context.Context, uuid, operation string, params any) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	address := cli.getPutURL("v1/volumes", uuid, "actions")
 	receipt, headers, response, err := cli.httpPut(ctx, address, jsonMarshal(map[string]any{operation: params}), true)
 	if err == nil && receipt == "" {

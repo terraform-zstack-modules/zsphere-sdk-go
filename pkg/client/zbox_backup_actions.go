@@ -44,15 +44,5 @@ func (cli *ZSClient) CreateZBoxBackup(ctx context.Context, params param.CreateZB
 
 // CreateZBoxBackupAsync Async
 func (cli *ZSClient) CreateZBoxBackupAsync(ctx context.Context, params param.CreateZBoxBackupParam) (string, error) {
-
-	resource := "externalbackup/zbox"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/externalbackup/zbox", "", params, nil, true)
 }

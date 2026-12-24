@@ -25,38 +25,22 @@ func (cli *ZSClient) CreateAutoScalingGroupAddingNewInstanceRule(ctx context.Con
 
 // GetCandidateL3NetworksForChangeVmNicNetwork gets CandidateL3NetworksForChangeVmNicNetwork by uuid
 func (cli *ZSClient) GetCandidateL3NetworksForChangeVmNicNetwork(ctx context.Context, uuid string) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/nics", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateL3NetworksForChangeVmNicNetworkList(ctx, uuid))
 }
 
 // SetServiceTypeOnHostNetworkBonding operates on ServiceTypeOnHostNetworkBonding
 func (cli *ZSClient) SetServiceTypeOnHostNetworkBonding(ctx context.Context, params param.SetServiceTypeOnHostNetworkBondingParam) (*view.HostNetworkBondingServiceRefInventoryView, error) {
-	resp := view.HostNetworkBondingServiceRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/hosts/bondings/service-types"), "inventory", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.SetServiceTypeOnHostNetworkBondingList(ctx, params))
 }
 
 // GetCandidatePrimaryStoragesForCreatingVm gets CandidatePrimaryStoragesForCreatingVm by uuid
 func (cli *ZSClient) GetCandidatePrimaryStoragesForCreatingVm(ctx context.Context) (*view.GetCandidatePrimaryStoragesForCreatingVmView, error) {
-	var resp view.GetCandidatePrimaryStoragesForCreatingVmView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/candidate-storages", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidatePrimaryStoragesForCreatingVmWithParams")
 }
 
 // GetVmConsolePassword gets VmConsolePassword by uuid
 func (cli *ZSClient) GetVmConsolePassword(ctx context.Context, uuid string) (*view.GetVmConsolePasswordView, error) {
-	var resp view.GetVmConsolePasswordView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmConsolePasswordView](ctx, cli, "v1/vm-instances/{id}/console-passwords", uuid, "", nil)
 }
 
 // GetResourceBindableConfig gets ResourceBindableConfig by uuid
@@ -83,11 +67,7 @@ func (cli *ZSClient) PagePciDevicePciDeviceOffering(ctx context.Context, params 
 
 // GetVmInstanceHaLevel gets VmInstanceHaLevel by uuid
 func (cli *ZSClient) GetVmInstanceHaLevel(ctx context.Context, uuid string) (*view.GetVmInstanceHaLevelView, error) {
-	var resp view.GetVmInstanceHaLevelView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmInstanceHaLevelView](ctx, cli, "v1/vm-instances/{id}/ha-levels", uuid, "", nil)
 }
 
 // AddAccessControlListToLoadBalancer adds AccessControlListToLoadBalancer
@@ -106,11 +86,7 @@ func (cli *ZSClient) LogOut(ctx context.Context, uuid string, deleteMode param.D
 
 // GetVmXmlHookScript gets VmXmlHookScript by uuid
 func (cli *ZSClient) GetVmXmlHookScript(ctx context.Context, uuid string) (*view.GetVmXmlHookScriptView, error) {
-	var resp view.GetVmXmlHookScriptView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmXmlHookScriptView](ctx, cli, "v1/vm-instances/{id}/xml-hook-script", uuid, "", nil)
 }
 
 // QueryAudit queries Audit list
@@ -128,12 +104,12 @@ func (cli *ZSClient) PageAudit(ctx context.Context, params *param.QueryParam) ([
 
 // RemoveAccountFromGroup removes AccountFromGroup
 func (cli *ZSClient) RemoveAccountFromGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/account-groups", uuid, string(deleteMode))
+	return missingTarget("RemoveAccountFromGroupWithTargets")
 }
 
 // RemoveResourcesFromDirectory removes ResourcesFromDirectory
 func (cli *ZSClient) RemoveResourcesFromDirectory(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/remove/resources/directory", uuid, string(deleteMode))
+	return missingTarget("RemoveResourcesFromDirectoryWithTargets")
 }
 
 // CreateVmFromVmBackup creates VmFromVmBackup
@@ -164,16 +140,15 @@ func (cli *ZSClient) GetImageQga(ctx context.Context, uuid string) (*view.GetIma
 
 // GetInterdependentL3NetworksBackupStorages gets InterdependentL3NetworksBackupStorages by uuid
 func (cli *ZSClient) GetInterdependentL3NetworksBackupStorages(ctx context.Context) (*view.GetInterdependentL3NetworksBackupStoragesView, error) {
-	var resp view.GetInterdependentL3NetworksBackupStoragesView
-	if err := cli.GetWithRespKey(ctx, "v1/backupStorage-l3networks/dependencies", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetInterdependentL3NetworksBackupStoragesWithParams")
 }
 
 // DeleteExportedDatabaseBackupFromBackupStorage deletes ExportedDatabaseBackupFromBackupStorage
 func (cli *ZSClient) DeleteExportedDatabaseBackupFromBackupStorage(ctx context.Context, databaseBackupUuid string, backupStorageUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/exported-database-backup", databaseBackupUuid, fmt.Sprintf("backup-storage/%s", backupStorageUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(databaseBackupUuid, backupStorageUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/exported-database-backup", databaseBackupUuid, fmt.Sprintf("backup-storage/%s", backupStorageUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // UnexportNbdVolumes operates on UnexportNbdVolumes
@@ -302,16 +277,12 @@ func (cli *ZSClient) ChangeBackupStorageState(ctx context.Context, uuid string, 
 
 // DetachVmFromVmSchedulingRuleGroup operates on VmFromVmSchedulingRuleGroup
 func (cli *ZSClient) DetachVmFromVmSchedulingRuleGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vmSchedulingRuleGroup", uuid, string(deleteMode))
+	return missingTarget("DetachVmFromVmSchedulingRuleGroupWithTargets")
 }
 
 // GetCandidateIsoForAttachingVm gets CandidateIsoForAttachingVm by uuid
 func (cli *ZSClient) GetCandidateIsoForAttachingVm(ctx context.Context, uuid string) (*view.ImageInventoryView, error) {
-	var resp view.ImageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateIsoForAttachingVmList(ctx, uuid))
 }
 
 // SecurityMachineDetectSync operates on MachineDetectSync
@@ -336,20 +307,12 @@ func (cli *ZSClient) ChangeSecurityGroupState(ctx context.Context, uuid string, 
 
 // AddVRouterNetworksToOspfArea adds VRouterNetworksToOspfArea
 func (cli *ZSClient) AddVRouterNetworksToOspfArea(ctx context.Context, routerAreaUuid, vRouterUuid string, params param.AddVRouterNetworksToOspfAreaParam) (*view.NetworkRouterAreaRefInventoryView, error) {
-	resp := view.NetworkRouterAreaRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/routerArea/%s/router/%s/addnetworks", routerAreaUuid, vRouterUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.AddVRouterNetworksToOspfAreaList(ctx, routerAreaUuid, vRouterUuid, params))
 }
 
 // GetPrometheusMetricLabelValue gets PrometheusMetricLabelValue by uuid
 func (cli *ZSClient) GetPrometheusMetricLabelValue(ctx context.Context) (*view.GetPrometheusMetricLabelValueView, error) {
-	var resp view.GetPrometheusMetricLabelValueView
-	if err := cli.GetWithRespKey(ctx, "v1/zwatch/metrics/prometheus/label-values", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetPrometheusMetricLabelValueWithParams")
 }
 
 // UpdateAlarmData updates AlarmData
@@ -464,11 +427,7 @@ func (cli *ZSClient) ChangeFirewallRuleState(ctx context.Context, uuid string, p
 
 // GetMdevDeviceCandidates gets MdevDeviceCandidates by uuid
 func (cli *ZSClient) GetMdevDeviceCandidates(ctx context.Context) (*view.MdevDeviceInventoryView, error) {
-	var resp view.MdevDeviceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/mdev-devices/candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetMdevDeviceCandidatesList(ctx))
 }
 
 // DetachCCSCertificateFromAccount operates on CCSCertificateFromAccount
@@ -527,7 +486,10 @@ func (cli *ZSClient) BootstrapMiniHost(ctx context.Context, params param.Bootstr
 
 // RemoveActionFromAlarm removes ActionFromAlarm
 func (cli *ZSClient) RemoveActionFromAlarm(ctx context.Context, alarmUuid string, actionUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/zwatch/alarms", alarmUuid, fmt.Sprintf("actions/%s", actionUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(alarmUuid, actionUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/zwatch/alarms", alarmUuid, fmt.Sprintf("actions/%s", actionUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // ChangeEipState changes EipState
@@ -543,16 +505,15 @@ func (cli *ZSClient) ChangeEipState(ctx context.Context, uuid string, params par
 
 // DetachSshKeyPairFromVmInstance operates on SshKeyPairFromVmInstance
 func (cli *ZSClient) DetachSshKeyPairFromVmInstance(ctx context.Context, sshKeyPairUuid string, vmInstanceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/ssh-key-pair", sshKeyPairUuid, fmt.Sprintf("vm-instance/%s", vmInstanceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(sshKeyPairUuid, vmInstanceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/ssh-key-pair", sshKeyPairUuid, fmt.Sprintf("vm-instance/%s", vmInstanceUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // GetPrimaryStorageCandidatesForVmMigration gets PrimaryStorageCandidatesForVmMigration by uuid
 func (cli *ZSClient) GetPrimaryStorageCandidatesForVmMigration(ctx context.Context, uuid string) (*view.PrimaryStorageInventoryView, error) {
-	var resp view.PrimaryStorageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPrimaryStorageCandidatesForVmMigrationList(ctx, uuid))
 }
 
 // DecodeStackTemplate operates on DecodeStackTemplate
@@ -606,11 +567,7 @@ func (cli *ZSClient) CreateL2HardwareVxlanNetworkPool(ctx context.Context, param
 
 // GetVmBootOrder gets VmBootOrder by uuid
 func (cli *ZSClient) GetVmBootOrder(ctx context.Context, uuid string) (*view.GetVmBootOrderView, error) {
-	var resp view.GetVmBootOrderView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmBootOrderView](ctx, cli, "v1/vm-instances/{id}/boot-orders", uuid, "", nil)
 }
 
 // QueryThirdpartyAlert queries ThirdpartyAlert list
@@ -647,11 +604,7 @@ func (cli *ZSClient) SetVmBootOrder(ctx context.Context, uuid string, params par
 
 // GetDatabaseBackupFromImageStore gets DatabaseBackupFromImageStore by uuid
 func (cli *ZSClient) GetDatabaseBackupFromImageStore(ctx context.Context) (*view.GetDatabaseBackupFromImageStoreView, error) {
-	var resp view.GetDatabaseBackupFromImageStoreView
-	if err := cli.GetWithRespKey(ctx, "v1/database-backups/image-store", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetDatabaseBackupFromImageStoreWithParams")
 }
 
 // ResizeDataVolume operates on DataVolume
@@ -670,11 +623,7 @@ func (cli *ZSClient) ResizeDataVolume(ctx context.Context, uuid string, params p
 
 // GetEipAttachableVmNics gets EipAttachableVmNics by uuid
 func (cli *ZSClient) GetEipAttachableVmNics(ctx context.Context, uuid string) (*view.VmNicInventoryView, error) {
-	var resp view.VmNicInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/eips", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetEipAttachableVmNicsList(ctx, uuid))
 }
 
 // AddIpv6RangeByNetworkCidr adds Ipv6RangeByNetworkCidr
@@ -688,11 +637,7 @@ func (cli *ZSClient) AddIpv6RangeByNetworkCidr(ctx context.Context, l3NetworkUui
 
 // GetResourceSharing gets ResourceSharing by uuid
 func (cli *ZSClient) GetResourceSharing(ctx context.Context) (*view.GetResourceSharingView, error) {
-	var resp view.GetResourceSharingView
-	if err := cli.GetWithRespKey(ctx, "v1/iam1/resource-ensemble/view-sharing", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceSharingWithParams")
 }
 
 // LocateLocalRaidPhysicalDrive operates on LocalRaidPhysicalDrive
@@ -739,7 +684,10 @@ func (cli *ZSClient) ReloadExternalService(ctx context.Context, params param.Rel
 
 // RemovePciDeviceSpecFromVmInstance removes PciDeviceSpecFromVmInstance
 func (cli *ZSClient) RemovePciDeviceSpecFromVmInstance(ctx context.Context, pciSpecUuid string, vmInstanceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/pci-device-specs", pciSpecUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(pciSpecUuid, vmInstanceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/pci-device-specs", pciSpecUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // DetachGuestToolsIsoFromVm operates on GuestToolsIsoFromVm
@@ -755,7 +703,7 @@ func (cli *ZSClient) DetachGuestToolsIsoFromVm(ctx context.Context, uuid string,
 
 // RemoveServerGroupFromLoadBalancerListener removes ServerGroupFromLoadBalancerListener
 func (cli *ZSClient) RemoveServerGroupFromLoadBalancerListener(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/load-balancers/listeners", uuid, string(deleteMode))
+	return missingTarget("RemoveServerGroupFromLoadBalancerListenerWithTargets")
 }
 
 // Deprecated: Use SetVmNicSecurityGroups for the complete result.
@@ -813,11 +761,7 @@ func (cli *ZSClient) GetVolumeSnapshotSize(ctx context.Context, uuid string, par
 
 // RefreshCaptcha operates on Captcha
 func (cli *ZSClient) RefreshCaptcha(ctx context.Context) (*view.RefreshCaptchaView, error) {
-	var resp view.RefreshCaptchaView
-	if err := cli.GetWithRespKey(ctx, "v1/captcha/refresh", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("RefreshCaptchaWithParams")
 }
 
 // DeleteTag deletes Tag
@@ -825,7 +769,7 @@ func (cli *ZSClient) DeleteTag(ctx context.Context, uuid string, deleteMode para
 	if err := checkIDs(uuid); err != nil {
 		return err
 	}
-	return cli.Delete(ctx, "v1/tags", uuid, url.QueryEscape(string(deleteMode)))
+	return cli.Delete(ctx, "v1/tags", uuid, string(deleteMode))
 }
 
 // BatchSyncVolumeSize operates on SyncVolumeSize
@@ -868,20 +812,12 @@ func (cli *ZSClient) SelfTestLocalRaid(ctx context.Context, uuid string, params 
 
 // GetVmAttachableDataVolume gets VmAttachableDataVolume by uuid
 func (cli *ZSClient) GetVmAttachableDataVolume(ctx context.Context, uuid string) (*view.VolumeInventoryView, error) {
-	var resp view.VolumeInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVmAttachableDataVolumeList(ctx, uuid))
 }
 
 // GetVmMonitorNumber gets VmMonitorNumber by uuid
 func (cli *ZSClient) GetVmMonitorNumber(ctx context.Context, uuid string) (*view.GetVmMonitorNumberView, error) {
-	var resp view.GetVmMonitorNumberView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmMonitorNumberView](ctx, cli, "v1/vm-instances/{id}/monitorNumber", uuid, "", nil)
 }
 
 // ChangeSNSApplicationPlatformState changes SNSApplicationPlatformState
@@ -919,7 +855,10 @@ func (cli *ZSClient) UpdateResourcePrice(ctx context.Context, uuid string, param
 
 // RemoveActionFromEventSubscription removes ActionFromEventSubscription
 func (cli *ZSClient) RemoveActionFromEventSubscription(ctx context.Context, subscriptionUuid string, actionUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/zwatch/events/subscriptions", subscriptionUuid, fmt.Sprintf("actions/%s", actionUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(subscriptionUuid, actionUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/zwatch/events/subscriptions", subscriptionUuid, fmt.Sprintf("actions/%s", actionUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // CheckKVMHostConfigFile operates on KVMHostConfigFile
@@ -933,16 +872,12 @@ func (cli *ZSClient) CheckKVMHostConfigFile(ctx context.Context) (*view.CheckHos
 
 // DetachTagFromResources operates on TagFromResources
 func (cli *ZSClient) DetachTagFromResources(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/tags", uuid, string(deleteMode))
+	return missingTarget("DetachTagFromResourcesWithTargets")
 }
 
 // GetCandidateLdapEntryForBinding gets CandidateLdapEntryForBinding by uuid
 func (cli *ZSClient) GetCandidateLdapEntryForBinding(ctx context.Context) (*view.LdapEntryInventoryView, error) {
-	var resp view.LdapEntryInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/ldap/entries/candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateLdapEntryForBindingList")
 }
 
 // SNSSnmpTestConnection operates on SnmpTestConnection
@@ -999,12 +934,15 @@ func (cli *ZSClient) UpdateVmNicMac(ctx context.Context, vmNicUuid string, param
 
 // DeleteVmInstanceHaLevel deletes VmInstanceHaLevel
 func (cli *ZSClient) DeleteVmInstanceHaLevel(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "ha-levels", deleteModeQuery(deleteMode), nil)
 }
 
 // DetachNvmeServerFromCluster operates on NvmeServerFromCluster
 func (cli *ZSClient) DetachNvmeServerFromCluster(ctx context.Context, clusterUuid string, uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("storage-devices/nvme/servers/%s", uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(clusterUuid, uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("storage-devices/nvme/servers/%s", uuid), deleteModeQuery(deleteMode), nil)
 }
 
 // GetBackupStorageTypes gets BackupStorageTypes by uuid
@@ -1018,11 +956,7 @@ func (cli *ZSClient) GetBackupStorageTypes(ctx context.Context) (*view.GetBackup
 
 // GetVolumeQos gets VolumeQos by uuid
 func (cli *ZSClient) GetVolumeQos(ctx context.Context, uuid string) (*view.GetVolumeQosView, error) {
-	var resp view.GetVolumeQosView
-	if err := cli.GetWithRespKey(ctx, "v1/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVolumeQosView](ctx, cli, "v1/volumes/{id}/qos", uuid, "", nil)
 }
 
 // DeleteResourcePrice deletes ResourcePrice
@@ -1032,7 +966,7 @@ func (cli *ZSClient) DeleteResourcePrice(ctx context.Context, uuid string, delet
 
 // DeleteMetricData deletes MetricData
 func (cli *ZSClient) DeleteMetricData(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/zwatch/metrics", uuid, string(deleteMode))
+	return missingTarget("DeleteMetricDataWithTargets")
 }
 
 // AddRemoteCidrsToIPsecConnection adds RemoteCidrsToIPsecConnection
@@ -1083,7 +1017,10 @@ func (cli *ZSClient) DetachIsoFromVmInstance(ctx context.Context, uuid string, _
 
 // DetachSecurityGroupFromL3Network operates on SecurityGroupFromL3Network
 func (cli *ZSClient) DetachSecurityGroupFromL3Network(ctx context.Context, securityGroupUuid string, l3NetworkUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/security-groups", securityGroupUuid, fmt.Sprintf("l3-networks/%s", l3NetworkUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(securityGroupUuid, l3NetworkUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/security-groups", securityGroupUuid, fmt.Sprintf("l3-networks/%s", l3NetworkUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // ExportVmOvaPackage operates on VmOvaPackage
@@ -1097,17 +1034,7 @@ func (cli *ZSClient) ExportVmOvaPackage(ctx context.Context, params param.Export
 
 // ExportVmOvaPackageAsync Async
 func (cli *ZSClient) ExportVmOvaPackageAsync(ctx context.Context, params param.ExportVmOvaPackageParam) (string, error) {
-
-	resource := "ovf/ova-packages"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/ovf/ova-packages", "", params, nil, true)
 }
 
 // RevertVmFromCdpBackup operates on VmFromCdpBackup
@@ -1132,20 +1059,12 @@ func (cli *ZSClient) SNSFeiShuTestConnection(ctx context.Context, params param.S
 
 // GetVirtualizerInfo gets VirtualizerInfo by uuid
 func (cli *ZSClient) GetVirtualizerInfo(ctx context.Context) (*view.VirtualizerInfoInventoryView, error) {
-	var resp view.VirtualizerInfoInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/virtualizer-info", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVirtualizerInfoList")
 }
 
 // GetL3NetworkIpStatistic gets L3NetworkIpStatistic by uuid
 func (cli *ZSClient) GetL3NetworkIpStatistic(ctx context.Context, uuid string) (*view.GetL3NetworkIpStatisticView, error) {
-	var resp view.GetL3NetworkIpStatisticView
-	if err := cli.GetWithRespKey(ctx, "v1/l3-networks", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetL3NetworkIpStatisticView](ctx, cli, "v1/l3-networks/{id}/ip-statistic", uuid, "", nil)
 }
 
 // SyncAccountsFromLdapServer operates on AccountsFromLdapServer
@@ -1161,38 +1080,22 @@ func (cli *ZSClient) SyncAccountsFromLdapServer(ctx context.Context, uuid string
 
 // GetSchedulerExecutionReport gets SchedulerExecutionReport by uuid
 func (cli *ZSClient) GetSchedulerExecutionReport(ctx context.Context) (*view.GetSchedulerExecutionReportView, error) {
-	var resp view.GetSchedulerExecutionReportView
-	if err := cli.GetWithRespKey(ctx, "v1/scheduler/report", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetSchedulerExecutionReportWithParams")
 }
 
 // CreateFirewallRuleFromConfigFile creates FirewallRuleFromConfigFile
 func (cli *ZSClient) CreateFirewallRuleFromConfigFile(ctx context.Context, params param.CreateFirewallRuleFromConfigFileParam) (*view.VpcFirewallRuleSetInventoryView, error) {
-	resp := view.VpcFirewallRuleSetInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpcfirewalls/rules/from-file"), "inventory", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.CreateFirewallRuleFromConfigFileList(ctx, params))
 }
 
 // GetHostSensors gets HostSensors by uuid
 func (cli *ZSClient) GetHostSensors(ctx context.Context, uuid string) (*view.GetHostSensorsView, error) {
-	var resp view.GetHostSensorsView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetHostSensorsView](ctx, cli, "v1/hosts/{id}/get-sensors", uuid, "", nil)
 }
 
 // GetImageCandidatesForVmToChange gets ImageCandidatesForVmToChange by uuid
 func (cli *ZSClient) GetImageCandidatesForVmToChange(ctx context.Context, uuid string) (*view.ImageInventoryView, error) {
-	var resp view.ImageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetImageCandidatesForVmToChangeList(ctx, uuid))
 }
 
 // ChangeImageState changes ImageState
@@ -1326,16 +1229,12 @@ func (cli *ZSClient) ReloadLicense(ctx context.Context, params param.ReloadLicen
 
 // DeleteNicQos deletes NicQos
 func (cli *ZSClient) DeleteNicQos(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return missingTarget("DeleteNicQosWithTargets")
 }
 
 // GetResourceStackVmStatus gets ResourceStackVmStatus by uuid
 func (cli *ZSClient) GetResourceStackVmStatus(ctx context.Context) (*view.GetResourceStackVmStatusView, error) {
-	var resp view.GetResourceStackVmStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/cloudformation/stack/monitor/vmstatus", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceStackVmStatusWithParams")
 }
 
 // ExpungeDataVolume operates on DataVolume
@@ -1356,15 +1255,14 @@ func (cli *ZSClient) AddActionToEventSubscription(ctx context.Context, subscript
 
 // GetVRouterRouterId gets VRouterRouterId by uuid
 func (cli *ZSClient) GetVRouterRouterId(ctx context.Context, uuid string) (*view.GetVRouterRouterIdView, error) {
-	var resp view.GetVRouterRouterIdView
-	if err := cli.GetWithRespKey(ctx, "v1/routerArea", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVRouterRouterIdView](ctx, cli, "v1/routerArea/{id}/routerid", uuid, "", nil)
 }
 
 // GetZBoxBackupDetails gets ZBoxBackupDetails by uuid
 func (cli *ZSClient) GetZBoxBackupDetails(ctx context.Context, uuid string) (*view.GetZBoxBackupDetailsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetZBoxBackupDetailsView
 	if err := cli.GetWithRespKey(ctx, "v1/externalbackup/zbox", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -1374,34 +1272,22 @@ func (cli *ZSClient) GetZBoxBackupDetails(ctx context.Context, uuid string) (*vi
 
 // GetExternalServices gets ExternalServices by uuid
 func (cli *ZSClient) GetExternalServices(ctx context.Context) (*view.ExternalServiceInventoryView, error) {
-	var resp view.ExternalServiceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/external/services", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetExternalServicesList(ctx))
 }
 
 // RemoveDnsFromVpcRouter removes DnsFromVpcRouter
 func (cli *ZSClient) RemoveDnsFromVpcRouter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpc/virtual-routers", uuid, string(deleteMode))
+	return missingTarget("RemoveDnsFromVpcRouterWithTargets")
 }
 
 // GetCandidateNetworkInterfaces gets CandidateNetworkInterfaces by uuid
 func (cli *ZSClient) GetCandidateNetworkInterfaces(ctx context.Context) (*view.GetCandidateNetworkInterfacesView, error) {
-	var resp view.GetCandidateNetworkInterfacesView
-	if err := cli.GetWithRespKey(ctx, "v1/cluster/hosts-network-interfaces", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateNetworkInterfacesWithParams")
 }
 
 // CheckMemorySnapshotGroupConflict operates on MemorySnapshotGroupConflict
 func (cli *ZSClient) CheckMemorySnapshotGroupConflict(ctx context.Context, uuid string) (*view.CheckMemorySnapshotGroupConflictView, error) {
-	var resp view.CheckMemorySnapshotGroupConflictView
-	if err := cli.GetWithRespKey(ctx, "v1/memory-snapshots/groups", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.CheckMemorySnapshotGroupConflictView](ctx, cli, "v1/memory-snapshots/groups/{id}/conflict-detection", uuid, "", nil)
 }
 
 // ChangeAccessControlListServerGroup changes AccessControlListServerGroup
@@ -1417,11 +1303,7 @@ func (cli *ZSClient) ChangeAccessControlListServerGroup(ctx context.Context, acl
 
 // GetAvailableTriggers gets AvailableTriggers by uuid
 func (cli *ZSClient) GetAvailableTriggers(ctx context.Context) (*view.SchedulerTriggerInventoryView, error) {
-	var resp view.SchedulerTriggerInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/scheduler/triggers/available", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetAvailableTriggersList(ctx))
 }
 
 // ReimageVmInstance operates on ReimageVmInstance
@@ -1550,11 +1432,7 @@ func (cli *ZSClient) PutMetricData(ctx context.Context, params param.PutMetricDa
 
 // GetAttachablePublicL3ForVRouter gets AttachablePublicL3ForVRouter by uuid
 func (cli *ZSClient) GetAttachablePublicL3ForVRouter(ctx context.Context, uuid string) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/appliances/virtual-routers", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetAttachablePublicL3ForVRouterList(ctx, uuid))
 }
 
 // RerunLongJob operates on RerunLongJob
@@ -1592,7 +1470,10 @@ func (cli *ZSClient) SetNicQos(ctx context.Context, uuid string, params param.Se
 
 // UnsubscribeSNSTopic operates on UnsubscribeSNSTopic
 func (cli *ZSClient) UnsubscribeSNSTopic(ctx context.Context, topicUuid string, endpointUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/topics", topicUuid, fmt.Sprintf("endpoints/%s", endpointUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(topicUuid, endpointUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/topics", topicUuid, fmt.Sprintf("endpoints/%s", endpointUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // CancelLongJob operates on CancelLongJob
@@ -1608,16 +1489,15 @@ func (cli *ZSClient) CancelLongJob(ctx context.Context, uuid string, params para
 
 // GetRouteTableVpcVRouterCandidate gets RouteTableVpcVRouterCandidate by uuid
 func (cli *ZSClient) GetRouteTableVpcVRouterCandidate(ctx context.Context) (*view.VpcRouterVmInventoryView, error) {
-	var resp view.VpcRouterVmInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers/get-vpc-candidate", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetRouteTableVpcVRouterCandidateList(ctx))
 }
 
 // DeleteExportedImageFromBackupStorage deletes ExportedImageFromBackupStorage
 func (cli *ZSClient) DeleteExportedImageFromBackupStorage(ctx context.Context, backupStorageUuid string, imageUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/backup-storage", backupStorageUuid, fmt.Sprintf("exported-images/%s", imageUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(backupStorageUuid, imageUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/backup-storage", backupStorageUuid, fmt.Sprintf("exported-images/%s", imageUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // QueryFirewallRuleSet queries FirewallRuleSet list
@@ -1643,11 +1523,7 @@ func (cli *ZSClient) PageFirewallRuleSet(ctx context.Context, params *param.Quer
 
 // GetVmUsbRedirect gets VmUsbRedirect by uuid
 func (cli *ZSClient) GetVmUsbRedirect(ctx context.Context, uuid string) (*view.GetVmUsbRedirectView, error) {
-	var resp view.GetVmUsbRedirectView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmUsbRedirectView](ctx, cli, "v1/vm-instances/{id}/usbredirect", uuid, "", nil)
 }
 
 // UpdateClusterOS updates ClusterOS
@@ -1704,11 +1580,7 @@ func (cli *ZSClient) ZStoneTestConnection(ctx context.Context, params param.ZSto
 
 // GetCandidateHostKernelInterfaces gets CandidateHostKernelInterfaces by uuid
 func (cli *ZSClient) GetCandidateHostKernelInterfaces(ctx context.Context) (*view.GetCandidateHostKernelInterfacesView, error) {
-	var resp view.GetCandidateHostKernelInterfacesView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts/kernel-interfaces", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateHostKernelInterfacesWithParams")
 }
 
 // RemoveVmNicFromLoadBalancer requires explicit NIC UUIDs.
@@ -1743,6 +1615,9 @@ func (cli *ZSClient) PageAlarmRecord(ctx context.Context, params *param.QueryPar
 
 // GetVRouterFlowCounter gets VRouterFlowCounter by uuid
 func (cli *ZSClient) GetVRouterFlowCounter(ctx context.Context, uuid string) (*view.GetVRouterFlowCounterView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetVRouterFlowCounterView
 	if err := cli.GetWithRespKey(ctx, "v1/flowmeters", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -1752,7 +1627,10 @@ func (cli *ZSClient) GetVRouterFlowCounter(ctx context.Context, uuid string) (*v
 
 // DetachBackupStorageFromZone operates on BackupStorageFromZone
 func (cli *ZSClient) DetachBackupStorageFromZone(ctx context.Context, zoneUuid string, backupStorageUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/zones", zoneUuid, fmt.Sprintf("backup-storage/%s", backupStorageUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(zoneUuid, backupStorageUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/zones", zoneUuid, fmt.Sprintf("backup-storage/%s", backupStorageUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // PowerResetBaremetalChassis operates on PowerResetBaremetalChassis
@@ -1817,11 +1695,7 @@ func (cli *ZSClient) GetVmSchedulingRulesExecuteState(ctx context.Context, param
 
 // CreateVolumesSnapshot creates VolumesSnapshot
 func (cli *ZSClient) CreateVolumesSnapshot(ctx context.Context, params param.CreateVolumesSnapshotParam) (*view.VolumeSnapshotInventoryView, error) {
-	resp := view.VolumeSnapshotInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/volumes/volume-snapshots"), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.CreateVolumesSnapshotList(ctx, params))
 }
 
 // Deprecated: Use GetIPCapacity with an explicit scope.
@@ -1862,20 +1736,12 @@ func (cli *ZSClient) ChangePortForwardingRuleState(ctx context.Context, uuid str
 
 // GetZceXCapability gets ZceXCapability by uuid
 func (cli *ZSClient) GetZceXCapability(ctx context.Context) (*view.GetZceXCapabilityView, error) {
-	var resp view.GetZceXCapabilityView
-	if err := cli.GetWithRespKey(ctx, "v1/zce-x-plugin/capability", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetZceXCapabilityWithParams")
 }
 
 // PrometheusQueryLabelValues operates on PrometheusQueryLabelValues
 func (cli *ZSClient) PrometheusQueryLabelValues(ctx context.Context) (*view.PrometheusQueryLabelValuesView, error) {
-	var resp view.PrometheusQueryLabelValuesView
-	if err := cli.GetWithRespKey(ctx, "v1/prometheus/labels", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("PrometheusQueryLabelValuesWithParams")
 }
 
 // PauseVmInstance operates on PauseVmInstance
@@ -1900,11 +1766,7 @@ func (cli *ZSClient) GetSignatureServerEncryptPublicKey(ctx context.Context) (*v
 
 // ValidateClusterSupportDRS operates on ClusterSupportDRS
 func (cli *ZSClient) ValidateClusterSupportDRS(ctx context.Context, uuid string) (*view.ValidateClusterSupportDRSView, error) {
-	var resp view.ValidateClusterSupportDRSView
-	if err := cli.GetWithRespKey(ctx, "v1/clusters", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.ValidateClusterSupportDRSView](ctx, cli, "v1/clusters/{id}/drs/valid", uuid, "", nil)
 }
 
 // ShrinkVolumeSnapshot operates on ShrinkVolumeSnapshot
@@ -1920,16 +1782,12 @@ func (cli *ZSClient) ShrinkVolumeSnapshot(ctx context.Context, uuid string, para
 
 // DetachRoleFromAccountGroup operates on RoleFromAccountGroup
 func (cli *ZSClient) DetachRoleFromAccountGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/account-groups", uuid, string(deleteMode))
+	return missingTarget("DetachRoleFromAccountGroupWithTargets")
 }
 
 // AddBackupStoragesToReplicationGroup adds BackupStoragesToReplicationGroup
 func (cli *ZSClient) AddBackupStoragesToReplicationGroup(ctx context.Context, replicationGroupUuid string, params param.AddBackupStoragesToReplicationGroupParam) (*view.ImageReplicationGroupBackupStorageRefInventoryView, error) {
-	resp := view.ImageReplicationGroupBackupStorageRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/image-replication-groups/%s", replicationGroupUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.AddBackupStoragesToReplicationGroupList(ctx, replicationGroupUuid, params))
 }
 
 // AddHostToHostSchedulingRuleGroup adds HostToHostSchedulingRuleGroup
@@ -1943,11 +1801,7 @@ func (cli *ZSClient) AddHostToHostSchedulingRuleGroup(ctx context.Context, hostG
 
 // GetVmNicAttachedNetworkService gets VmNicAttachedNetworkService by uuid
 func (cli *ZSClient) GetVmNicAttachedNetworkService(ctx context.Context, uuid string) (*view.GetVmNicAttachedNetworkServiceView, error) {
-	var resp view.GetVmNicAttachedNetworkServiceView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/nics", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmNicAttachedNetworkServiceView](ctx, cli, "v1/vm-instances/nics/{id}/attached-networkservices", uuid, "", nil)
 }
 
 // DeleteFirewallRuleSet deletes FirewallRuleSet
@@ -1969,11 +1823,7 @@ func (cli *ZSClient) GetVmHostname(ctx context.Context, uuid string) (*view.GetV
 
 // AddSchedulerJobsToSchedulerJobGroup adds SchedulerJobsToSchedulerJobGroup
 func (cli *ZSClient) AddSchedulerJobsToSchedulerJobGroup(ctx context.Context, schedulerJobGroupUuid string, params param.AddSchedulerJobsToSchedulerJobGroupParam) (*view.SchedulerJobGroupJobRefInventoryView, error) {
-	resp := view.SchedulerJobGroupJobRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/scheduler/jobgroups/%s/job", schedulerJobGroupUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.AddSchedulerJobsToSchedulerJobGroupList(ctx, schedulerJobGroupUuid, params))
 }
 
 // LocalStorageMigrateVolume operates on LocalStorageMigrateVolume
@@ -2014,11 +1864,7 @@ func (cli *ZSClient) CreateVRouterOspfArea(ctx context.Context, params param.Cre
 
 // SetSecurityMachineKey operates on SecurityMachineKey
 func (cli *ZSClient) SetSecurityMachineKey(ctx context.Context, uuid string, params param.SetSecurityMachineKeyParam) (*view.SecurityMachineInventoryView, error) {
-	resp := view.SecurityMachineInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/secret-resource-pool-token/set/%s/actions", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.SetSecurityMachineKeyList(ctx, uuid, params))
 }
 
 // CreateDataVolumeTemplateFromVolume creates DataVolumeTemplateFromVolume
@@ -2032,17 +1878,7 @@ func (cli *ZSClient) CreateDataVolumeTemplateFromVolume(ctx context.Context, vol
 
 // CreateDataVolumeTemplateFromVolumeAsync Async
 func (cli *ZSClient) CreateDataVolumeTemplateFromVolumeAsync(ctx context.Context, params param.CreateDataVolumeTemplateFromVolumeParam) (string, error) {
-
-	resource := "images/data-volume-templates/from/volumes/{volumeUuid}"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return "", missingActionParams("SubmitCreateDataVolumeTemplateFromVolume")
 }
 
 // CreateOAuthClient creates OAuthClient
@@ -2056,16 +1892,15 @@ func (cli *ZSClient) CreateOAuthClient(ctx context.Context, params param.CreateO
 
 // GetVpcAttachedEip gets VpcAttachedEip by uuid
 func (cli *ZSClient) GetVpcAttachedEip(ctx context.Context, uuid string, params param.GetVpcAttachedEipParam) (*view.EipInventoryView, error) {
-	resp := view.EipInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-eip", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedEipList(ctx, uuid, params))
 }
 
 // RemoveSchedulerJobFromSchedulerTrigger removes SchedulerJobFromSchedulerTrigger
 func (cli *ZSClient) RemoveSchedulerJobFromSchedulerTrigger(ctx context.Context, schedulerJobUuid string, schedulerTriggerUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/scheduler/jobs", schedulerJobUuid, fmt.Sprintf("scheduler/triggers/%s", schedulerTriggerUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(schedulerJobUuid, schedulerTriggerUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/scheduler/jobs", schedulerJobUuid, fmt.Sprintf("scheduler/triggers/%s", schedulerTriggerUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // ExportDatabaseBackupFromBackupStorage operates on DatabaseBackupFromBackupStorage
@@ -2102,11 +1937,7 @@ func (cli *ZSClient) ChangeMediaState(ctx context.Context, uuid string, params p
 
 // GetSSOClient gets SSOClient by uuid
 func (cli *ZSClient) GetSSOClient(ctx context.Context) (*view.ThirdPartyAccountSourceInventoryView, error) {
-	var resp view.ThirdPartyAccountSourceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/get/sso/client", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetSSOClientList(ctx))
 }
 
 // CreateEmailMonitorTriggerAction creates EmailMonitorTrigger
@@ -2129,20 +1960,12 @@ func (cli *ZSClient) SetVpcVRouterDistributedRoutingEnabled(ctx context.Context,
 
 // GetDirectoryUsage gets DirectoryUsage by uuid
 func (cli *ZSClient) GetDirectoryUsage(ctx context.Context) (*view.GetDirectoryUsageView, error) {
-	var resp view.GetDirectoryUsageView
-	if err := cli.GetWithRespKey(ctx, "v1/software-package/directory/usage", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetDirectoryUsageWithParams")
 }
 
 // GetLocalRaidPhysicalDriveSmart gets LocalRaidPhysicalDriveSmart by uuid
 func (cli *ZSClient) GetLocalRaidPhysicalDriveSmart(ctx context.Context, uuid string) (*view.GetLocalRaidPhysicalDriveSmartView, error) {
-	var resp view.GetLocalRaidPhysicalDriveSmartView
-	if err := cli.GetWithRespKey(ctx, "v1/storage-devices/local-raid/physical-drives", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetLocalRaidPhysicalDriveSmartView](ctx, cli, "v1/storage-devices/local-raid/physical-drives/{id}/smart", uuid, "", nil)
 }
 
 // UpdateVmNetworkConfig updates VmNetworkConfig
@@ -2180,11 +2003,7 @@ func (cli *ZSClient) SetVmStaticIp(ctx context.Context, vmInstanceUuid string, p
 
 // GetVmSshKey gets VmSshKey by uuid
 func (cli *ZSClient) GetVmSshKey(ctx context.Context, uuid string) (*view.GetVmSshKeyView, error) {
-	var resp view.GetVmSshKeyView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmSshKeyView](ctx, cli, "v1/vm-instances/{id}/ssh-keys", uuid, "", nil)
 }
 
 // UpdateL2NetworkVirtualNetworkId updates L2NetworkVirtualNetworkId
@@ -2279,7 +2098,10 @@ func (cli *ZSClient) AckAlarmData(ctx context.Context, params param.AckAlarmData
 
 // RemoveDnsFromL3Network removes DnsFromL3Network
 func (cli *ZSClient) RemoveDnsFromL3Network(ctx context.Context, l3NetworkUuid string, dns string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/l3-networks", l3NetworkUuid, fmt.Sprintf("dns/%s", dns), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(l3NetworkUuid, dns); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/l3-networks", l3NetworkUuid, fmt.Sprintf("dns/%s", dns), deleteModeQuery(deleteMode), nil)
 }
 
 // SNSWeComTestConnection operates on WeComTestConnection
@@ -2293,7 +2115,7 @@ func (cli *ZSClient) SNSWeComTestConnection(ctx context.Context, params param.SN
 
 // RemoveCertificateFromLoadBalancerListener removes CertificateFromLoadBalancerListener
 func (cli *ZSClient) RemoveCertificateFromLoadBalancerListener(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/load-balancers/listeners", uuid, string(deleteMode))
+	return missingTarget("RemoveCertificateFromLoadBalancerListenerWithTargets")
 }
 
 // ProvisionVirtualRouterConfig operates on ProvisionVirtualRouterConfig
@@ -2331,16 +2153,12 @@ func (cli *ZSClient) ValidatePassword(ctx context.Context, params param.Validate
 
 // GetPortForwardingAttachableVmNics gets PortForwardingAttachableVmNics by uuid
 func (cli *ZSClient) GetPortForwardingAttachableVmNics(ctx context.Context, uuid string) (*view.VmNicInventoryView, error) {
-	var resp view.VmNicInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/port-forwarding", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPortForwardingAttachableVmNicsList(ctx, uuid))
 }
 
 // RemoveRendezvousPointFromMulticastRouter removes RendezvousPointFromMulticastRouter
 func (cli *ZSClient) RemoveRendezvousPointFromMulticastRouter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/multicast/virtual-routers", uuid, string(deleteMode))
+	return missingTarget("RemoveRendezvousPointFromMulticastRouter")
 }
 
 // GetChronyServers gets ChronyServers by uuid
@@ -2394,11 +2212,7 @@ func (cli *ZSClient) SubscribeEvent(ctx context.Context, params param.SubscribeE
 
 // GetPrimaryStorageCandidatesForVolumeMigration gets PrimaryStorageCandidatesForVolumeMigration by uuid
 func (cli *ZSClient) GetPrimaryStorageCandidatesForVolumeMigration(ctx context.Context, uuid string) (*view.PrimaryStorageInventoryView, error) {
-	var resp view.PrimaryStorageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPrimaryStorageCandidatesForVolumeMigrationList(ctx, uuid))
 }
 
 // AddLocalPrimaryStorage adds LocalPrimaryStorage
@@ -2432,11 +2246,7 @@ func (cli *ZSClient) UpdateAtPersonOfAtDingTalkEndpoint(ctx context.Context, uui
 
 // GetResourceAccount gets ResourceAccount by uuid
 func (cli *ZSClient) GetResourceAccount(ctx context.Context) (*view.StringView, error) {
-	var resp view.StringView
-	if err := cli.GetWithRespKey(ctx, "v1/resources/accounts", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceAccountWithParams")
 }
 
 // AddSimulatorBackupStorage adds SimulatorBackupStorage
@@ -2450,11 +2260,7 @@ func (cli *ZSClient) AddSimulatorBackupStorage(ctx context.Context, params param
 
 // GetResourceEnsembleMembers gets ResourceEnsembleMembers by uuid
 func (cli *ZSClient) GetResourceEnsembleMembers(ctx context.Context) (*view.ResourceEnsembleInventoryView, error) {
-	var resp view.GetResourceEnsembleMembersView
-	if err := cli.GetWithRespKey(ctx, "v1/iam1/resource-ensemble", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return nil, missingActionParams("GetResourceEnsembleMembersWithParams")
 }
 
 // ChangeSecretResourcePoolState changes SecretResourcePoolState
@@ -2475,7 +2281,7 @@ func (cli *ZSClient) DeleteVxlanL2Network(ctx context.Context, uuid string, dele
 
 // RemoveVmFromAffinityGroup removes VmFromAffinityGroup
 func (cli *ZSClient) RemoveVmFromAffinityGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/affinity-groups", uuid, string(deleteMode))
+	return missingTarget("RemoveVmFromAffinityGroupWithTargets")
 }
 
 // SetVolumeIoThreadPin operates on VolumeIoThreadPin
@@ -2531,20 +2337,12 @@ func (cli *ZSClient) CheckFirewallRuleConfigFile(ctx context.Context, params par
 
 // GetCandidateAffinityGroupForCreatingVm gets CandidateAffinityGroupForCreatingVm by uuid
 func (cli *ZSClient) GetCandidateAffinityGroupForCreatingVm(ctx context.Context) (*view.AffinityGroupInventoryView, error) {
-	var resp view.AffinityGroupInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/candidate-affinityGroup", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateAffinityGroupForCreatingVmList")
 }
 
 // GetVmConsoleAddress gets VmConsoleAddress by uuid
 func (cli *ZSClient) GetVmConsoleAddress(ctx context.Context, uuid string) (*view.GetVmConsoleAddressView, error) {
-	var resp view.GetVmConsoleAddressView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmConsoleAddressView](ctx, cli, "v1/vm-instances/{id}/console-addresses", uuid, "", nil)
 }
 
 // SetFlowMeterRouterId operates on FlowMeterRouterId
@@ -2558,11 +2356,7 @@ func (cli *ZSClient) SetFlowMeterRouterId(ctx context.Context, vRouterUuid strin
 
 // CheckNetworkReachable operates on NetworkReachable
 func (cli *ZSClient) CheckNetworkReachable(ctx context.Context) (*view.CheckNetworkReachableView, error) {
-	var resp view.CheckNetworkReachableView
-	if err := cli.GetWithRespKey(ctx, "v1/zops/check/network", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("CheckNetworkReachableWithParams")
 }
 
 // AddStorageProtocol adds StorageProtocol
@@ -2576,11 +2370,7 @@ func (cli *ZSClient) AddStorageProtocol(ctx context.Context, params param.AddSto
 
 // GetLoadBalancerListenerACLEntries gets LoadBalancerListenerACLEntries by uuid
 func (cli *ZSClient) GetLoadBalancerListenerACLEntries(ctx context.Context) (*view.StringView, error) {
-	var resp view.StringView
-	if err := cli.GetWithRespKey(ctx, "v1/load-balancers/listeners/access-control-lists/entries", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetLoadBalancerListenerACLEntriesList(ctx))
 }
 
 // UpdateHostIommuState updates HostIommuState
@@ -2601,30 +2391,25 @@ func (cli *ZSClient) UnsubscribeEvent(ctx context.Context, uuid string, deleteMo
 
 // GetMonitorItem gets MonitorItem by uuid
 func (cli *ZSClient) GetMonitorItem(ctx context.Context) (*view.ItemInventoryView, error) {
-	var resp view.ItemInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/monitoring/items", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetMonitorItemList")
 }
 
 // GetLicenseRecords gets LicenseRecords by uuid
 func (cli *ZSClient) GetLicenseRecords(ctx context.Context) (*view.LicenseHistoryInventoryView, error) {
-	var resp view.LicenseHistoryInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/licenses/records", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetLicenseRecordsList(ctx))
 }
 
 // DetachL2NetworkFromHost operates on L2NetworkFromHost
 func (cli *ZSClient) DetachL2NetworkFromHost(ctx context.Context, l2NetworkUuid string, hostUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("hosts/%s", hostUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(l2NetworkUuid, hostUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("hosts/%s", hostUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // RemoveMonFromCephPrimaryStorage removes MonFromCephPrimaryStorage
 func (cli *ZSClient) RemoveMonFromCephPrimaryStorage(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/primary-storage/ceph", uuid, string(deleteMode))
+	return missingTarget("RemoveMonFromCephPrimaryStorageWithTargets")
 }
 
 // GetVmsSchedulingStateFromSchedulingRule gets VmsSchedulingStateFromSchedulingRule by uuid
@@ -2658,11 +2443,7 @@ func (cli *ZSClient) ChangeAlarmState(ctx context.Context, uuid string, params p
 
 // GetLocalStorageHostDiskCapacity gets LocalStorageHostDiskCapacity by uuid
 func (cli *ZSClient) GetLocalStorageHostDiskCapacity(ctx context.Context, uuid string) (*view.HostDiskCapacityView, error) {
-	var resp view.HostDiskCapacityView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage/local-storage", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetLocalStorageHostDiskCapacityList(ctx, uuid))
 }
 
 // UpdateVmNicDriver updates VmNicDriver
@@ -2687,7 +2468,7 @@ func (cli *ZSClient) SetIpOnHostNetworkInterface(ctx context.Context, interfaceU
 
 // DeleteVmSshKey deletes VmSshKey
 func (cli *ZSClient) DeleteVmSshKey(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "ssh-keys", deleteModeQuery(deleteMode), nil)
 }
 
 // DetachNicFromBonding operates on NicFromBonding
@@ -2703,6 +2484,9 @@ func (cli *ZSClient) DetachNicFromBonding(ctx context.Context, uuid string, para
 
 // GetPolicyRouteRuleSetFromVirtualRouter gets PolicyRouteRuleSetFromVirtualRouter by uuid
 func (cli *ZSClient) GetPolicyRouteRuleSetFromVirtualRouter(ctx context.Context, uuid string) (*view.PolicyRouteRuleSetInventoryView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.PolicyRouteRuleSetInventoryView
 	if err := cli.GetWithRespKey(ctx, "v1/policy-routes/rulesets/virtualrouter", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -2712,7 +2496,10 @@ func (cli *ZSClient) GetPolicyRouteRuleSetFromVirtualRouter(ctx context.Context,
 
 // DeleteVxlanPoolRemoteVtep deletes VxlanPoolRemoteVtep
 func (cli *ZSClient) DeleteVxlanPoolRemoteVtep(ctx context.Context, l2NetworkUuid string, clusterUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("clusters/%s/delete/remote-vtep-ip", clusterUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(l2NetworkUuid, clusterUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("clusters/%s/delete/remote-vtep-ip", clusterUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // ChangeMonitorTriggerActionState changes MonitorTriggerActionState
@@ -2772,6 +2559,9 @@ func (cli *ZSClient) FlattenVmInstance(ctx context.Context, uuid string, params 
 
 // GetVpcMulticastRoute gets VpcMulticastRoute by uuid
 func (cli *ZSClient) GetVpcMulticastRoute(ctx context.Context, uuid string) (*view.MulticastRouteInventoryView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.MulticastRouteInventoryView
 	if err := cli.GetWithRespKey(ctx, "v1/multicast/virtual-routers", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -2794,7 +2584,7 @@ func (cli *ZSClient) PageEventRecord(ctx context.Context, params *param.QueryPar
 
 // DeleteVmUserDefinedXmlHookScript deletes VmUserDefinedXmlHookScript
 func (cli *ZSClient) DeleteVmUserDefinedXmlHookScript(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "xml-hook-script", deleteModeQuery(deleteMode), nil)
 }
 
 // SetVmUserDefinedXmlHookScript operates on VmUserDefinedXmlHookScript
@@ -2898,7 +2688,7 @@ func (cli *ZSClient) CheckElaborationContent(ctx context.Context, params param.C
 
 // DeleteVmConsolePassword deletes VmConsolePassword
 func (cli *ZSClient) DeleteVmConsolePassword(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "console-password", deleteModeQuery(deleteMode), nil)
 }
 
 // RevokeResourceSharing operates on RevokeResourceSharing
@@ -2914,35 +2704,17 @@ func (cli *ZSClient) RevokeResourceSharing(ctx context.Context, params param.Rev
 
 // CreateVmBackup creates VmBackup
 func (cli *ZSClient) CreateVmBackup(ctx context.Context, rootVolumeUuid string, params param.CreateVmBackupParam) (*view.VolumeBackupInventoryView, error) {
-	resp := view.VolumeBackupInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/volumes/%s/vm-backups", rootVolumeUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.CreateVmBackupList(ctx, rootVolumeUuid, params))
 }
 
 // CreateVmBackupAsync Async
 func (cli *ZSClient) CreateVmBackupAsync(ctx context.Context, params param.CreateVmBackupParam) (string, error) {
-
-	resource := "volumes/{rootVolumeUuid}/vm-backups"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return "", missingActionParams("SubmitCreateVmBackup")
 }
 
 // GetPrimaryStorageLicenseInfo gets PrimaryStorageLicenseInfo by uuid
 func (cli *ZSClient) GetPrimaryStorageLicenseInfo(ctx context.Context, uuid string) (*view.GetPrimaryStorageLicenseInfoView, error) {
-	var resp view.GetPrimaryStorageLicenseInfoView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetPrimaryStorageLicenseInfoView](ctx, cli, "v1/primary-storage/{id}/license", uuid, "", nil)
 }
 
 // ChangeL3NetworkState changes L3NetworkState
@@ -3003,40 +2775,22 @@ func (cli *ZSClient) AttachBaremetalPxeServerToCluster(ctx context.Context, clus
 
 // GetClusterDRSStatus gets ClusterDRSStatus by uuid
 func (cli *ZSClient) GetClusterDRSStatus(ctx context.Context) (*view.GetClusterDRSStatusView, error) {
-	var resp view.GetClusterDRSStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/clusters/drs/status", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetClusterDRSStatusWithParams")
 }
 
 // GetVmStartingCandidateClustersHosts gets VmStartingCandidateClustersHosts by uuid
 func (cli *ZSClient) GetVmStartingCandidateClustersHosts(ctx context.Context, uuid string) (*view.GetVmStartingCandidateClustersHostsView, error) {
-	var resp view.GetVmStartingCandidateClustersHostsView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmStartingCandidateClustersHostsView](ctx, cli, "v1/vm-instances/{id}/starting-target-hosts", uuid, "", nil)
 }
 
 // RecoverVmBackupFromImageStoreBackupStorage operates on VmBackupFromImageStoreBackupStorage
 func (cli *ZSClient) RecoverVmBackupFromImageStoreBackupStorage(ctx context.Context, groupUuid string, params param.RecoverVmBackupFromImageStoreBackupStorageParam) (*view.VolumeBackupInventoryView, error) {
-	resp := view.VolumeBackupInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/vm-backups", groupUuid, "actions", "inventories", map[string]interface{}{
-		"recoverVmBackupFromImageStoreBackupStorage": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.RecoverVmBackupFromImageStoreBackupStorageList(ctx, groupUuid, params))
 }
 
 // GetVmNuma gets VmNuma by uuid
 func (cli *ZSClient) GetVmNuma(ctx context.Context, uuid string) (*view.GetVmNumaView, error) {
-	var resp view.GetVmNumaView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmNumaView](ctx, cli, "v1/vm-instances/{id}/vnuma", uuid, "", nil)
 }
 
 // RevokeResourceSharingToGroup operates on RevokeResourceSharingToGroup
@@ -3072,11 +2826,7 @@ func (cli *ZSClient) ChangeZoneState(ctx context.Context, uuid string, params pa
 
 // GetVolumeIoThreadPin gets VolumeIoThreadPin by uuid
 func (cli *ZSClient) GetVolumeIoThreadPin(ctx context.Context, uuid string) (*view.GetVolumeIoThreadPinView, error) {
-	var resp view.GetVolumeIoThreadPinView
-	if err := cli.GetWithRespKey(ctx, "v1/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVolumeIoThreadPinView](ctx, cli, "v1/volumes/{id}/io-thread-pin", uuid, "", nil)
 }
 
 // CreateLdapBinding creates LdapBinding
@@ -3108,17 +2858,7 @@ func (cli *ZSClient) BatchCreateBaremetalChassis(ctx context.Context, params par
 
 // BatchCreateBaremetalChassisAsync Async
 func (cli *ZSClient) BatchCreateBaremetalChassisAsync(ctx context.Context, params param.BatchCreateBaremetalChassisParam) (string, error) {
-
-	resource := "baremetal/chassis/from-file"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/baremetal/chassis/from-file", "", params, nil, true)
 }
 
 // AddSchedulerJobToSchedulerTrigger adds SchedulerJobToSchedulerTrigger
@@ -3132,29 +2872,17 @@ func (cli *ZSClient) AddSchedulerJobToSchedulerTrigger(ctx context.Context, sche
 
 // GetZSha2Status gets ZSha2Status by uuid
 func (cli *ZSClient) GetZSha2Status(ctx context.Context) (*view.ZSha2StatusViewView, error) {
-	var resp view.GetZSha2StatusView
-	if err := cli.GetWithRespKey(ctx, "v1/management-nodes/zsha2/status", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return readAction[view.ZSha2StatusViewView](ctx, cli, "v1/management-nodes/zsha2/status", "", "inventory", nil)
 }
 
 // GetNicQos gets NicQos by uuid
 func (cli *ZSClient) GetNicQos(ctx context.Context, uuid string) (*view.GetNicQosView, error) {
-	var resp view.GetNicQosView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetNicQosView](ctx, cli, "v1/vm-instances/{id}/nic-qos", uuid, "", nil)
 }
 
 // GetVpcAttachedOspf gets VpcAttachedOspf by uuid
 func (cli *ZSClient) GetVpcAttachedOspf(ctx context.Context, uuid string, params param.GetVpcAttachedOspfParam) (*view.NetworkRouterAreaRefInventoryView, error) {
-	resp := view.NetworkRouterAreaRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-ospf", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedOspfList(ctx, uuid, params))
 }
 
 // ChangeVmNicNetwork changes VmNicNetwork
@@ -3224,7 +2952,10 @@ func (cli *ZSClient) GetLicenseCapabilities(ctx context.Context) (*view.GetLicen
 
 // DetachMdevDeviceFromVm operates on MdevDeviceFromVm
 func (cli *ZSClient) DetachMdevDeviceFromVm(ctx context.Context, mdevDeviceUuid string, vmInstanceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/mdev-devices", mdevDeviceUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(mdevDeviceUuid, vmInstanceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/mdev-devices", mdevDeviceUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // DeleteVmHostname deletes VmHostname
@@ -3237,11 +2968,7 @@ func (cli *ZSClient) DeleteVmHostname(ctx context.Context, uuid string, deleteMo
 
 // GetCandidateBackupStorageForCreatingImage gets CandidateBackupStorageForCreatingImage by uuid
 func (cli *ZSClient) GetCandidateBackupStorageForCreatingImage(ctx context.Context) (*view.BackupStorageInventoryView, error) {
-	var resp view.BackupStorageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/images/candidate-backup-storage", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateBackupStorageForCreatingImageList(ctx))
 }
 
 func (cli *ZSClient) GetBackupStorageForCreatingImageFromVolume(ctx context.Context, uuid string) ([]view.BackupStorageInventoryView, error) {
@@ -3298,20 +3025,12 @@ func (cli *ZSClient) CreateFirewallRuleTemplate(ctx context.Context, params para
 
 // CheckVipPortAvailability operates on VipPortAvailability
 func (cli *ZSClient) CheckVipPortAvailability(ctx context.Context, uuid string) (*view.CheckVipPortAvailabilityView, error) {
-	var resp view.CheckVipPortAvailabilityView
-	if err := cli.GetWithRespKey(ctx, "v1/vips", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("CheckVipPortAvailabilityWithParams")
 }
 
 // GetCandidateClustersForAttachingL2Network gets CandidateClustersForAttachingL2Network by uuid
 func (cli *ZSClient) GetCandidateClustersForAttachingL2Network(ctx context.Context, uuid string) (*view.ClusterInventoryView, error) {
-	var resp view.ClusterInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/l2-networks", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateClustersForAttachingL2NetworkList(ctx, uuid))
 }
 
 // CheckScsiLunClusterStatus operates on ScsiLunClusterStatus
@@ -3326,11 +3045,7 @@ func (cli *ZSClient) CheckScsiLunClusterStatus(ctx context.Context, uuid string,
 
 // CheckBatchDataIntegrity operates on BatchDataIntegrity
 func (cli *ZSClient) CheckBatchDataIntegrity(ctx context.Context) (*view.CheckBatchDataIntegrityView, error) {
-	var resp view.CheckBatchDataIntegrityView
-	if err := cli.GetWithRespKey(ctx, "v1/check/batch/data/integrity/", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("CheckBatchDataIntegrityWithParams")
 }
 
 // UpdateAutoScalingGroupRemovalInstanceRule updates AutoScalingGroupRemovalInstanceRule
@@ -3368,11 +3083,7 @@ func (cli *ZSClient) ChangeL3NetworkDhcpIpAddress(ctx context.Context, l3Network
 
 // CheckVolumeSnapshotGroupAvailability operates on VolumeSnapshotGroupAvailability
 func (cli *ZSClient) CheckVolumeSnapshotGroupAvailability(ctx context.Context) (*view.CheckVolumeSnapshotGroupAvailabilityView, error) {
-	var resp view.CheckVolumeSnapshotGroupAvailabilityView
-	if err := cli.GetWithRespKey(ctx, "v1/volume-snapshots/groups/availabilities", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("CheckVolumeSnapshotGroupAvailabilityWithParams")
 }
 
 // MergeDataOnBackupStorage operates on MergeDataOnBackupStorage
@@ -3471,11 +3182,7 @@ func (cli *ZSClient) PageEventFromResourceStack(ctx context.Context, params *par
 
 // GetNodeRoles gets NodeRoles by uuid
 func (cli *ZSClient) GetNodeRoles(ctx context.Context) (*view.NodeRolesViewView, error) {
-	var resp view.NodeRolesViewView
-	if err := cli.GetWithRespKey(ctx, "v1/zsv/nodes/roles", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetNodeRolesList(ctx))
 }
 
 // RevertVmFromSnapshotGroup operates on VmFromSnapshotGroup
@@ -3550,11 +3257,7 @@ func (cli *ZSClient) ListVmSchedulingRulesFromExecuteState(ctx context.Context, 
 
 // GetCandidateImagesForCreatingVm gets CandidateImagesForCreatingVm by uuid
 func (cli *ZSClient) GetCandidateImagesForCreatingVm(ctx context.Context, uuid string) (*view.ImageInventoryView, error) {
-	var resp view.ImageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/images/primaryStorage", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateImagesForCreatingVmList(ctx, uuid))
 }
 
 // SetVmUserDefinedXml operates on VmUserDefinedXml
@@ -3592,20 +3295,12 @@ func (cli *ZSClient) UpdateVirtualSwitchUplinkGroup(ctx context.Context, uuid st
 
 // GetMetricLabelValue gets MetricLabelValue by uuid
 func (cli *ZSClient) GetMetricLabelValue(ctx context.Context) (*view.GetMetricLabelValueView, error) {
-	var resp view.GetMetricLabelValueView
-	if err := cli.GetWithRespKey(ctx, "v1/zwatch/metrics/label-values", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetMetricLabelValueWithParams")
 }
 
 // GetCandidateZonesClustersHostsForCreatingVm gets CandidateZonesClustersHostsForCreatingVm by uuid
 func (cli *ZSClient) GetCandidateZonesClustersHostsForCreatingVm(ctx context.Context) (*view.GetCandidateZonesClustersHostsForCreatingVmView, error) {
-	var resp view.GetCandidateZonesClustersHostsForCreatingVmView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/candidate-destinations", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateZonesClustersHostsForCreatingVmWithParams")
 }
 
 // TakeVmConsoleScreenshot operates on TakeVmConsoleScreenshot
@@ -3621,7 +3316,7 @@ func (cli *ZSClient) TakeVmConsoleScreenshot(ctx context.Context, uuid string, p
 
 // RemoveVRouterNetworksFromOspfArea removes VRouterNetworksFromOspfArea
 func (cli *ZSClient) RemoveVRouterNetworksFromOspfArea(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/routerArea/networks", uuid, string(deleteMode))
+	return cli.RemoveVRouterNetworksFromOspfAreaWithTargets(ctx, []string{uuid}, deleteMode)
 }
 
 // CreateResourcePrice creates ResourcePrice
@@ -3635,7 +3330,10 @@ func (cli *ZSClient) CreateResourcePrice(ctx context.Context, params param.Creat
 
 // RemoveSchedulerJobGroupFromSchedulerTrigger removes SchedulerJobGroupFromSchedulerTrigger
 func (cli *ZSClient) RemoveSchedulerJobGroupFromSchedulerTrigger(ctx context.Context, schedulerJobGroupUuid string, schedulerTriggerUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/scheduler/jobgroups", schedulerJobGroupUuid, fmt.Sprintf("scheduler/triggers/%s", schedulerTriggerUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(schedulerJobGroupUuid, schedulerTriggerUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/scheduler/jobgroups", schedulerJobGroupUuid, fmt.Sprintf("scheduler/triggers/%s", schedulerTriggerUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // UpdateHostNqn updates HostNqn
@@ -3670,7 +3368,7 @@ func (cli *ZSClient) MountBlockDevice(ctx context.Context, params param.MountBlo
 
 // DeleteVolumeQos deletes VolumeQos
 func (cli *ZSClient) DeleteVolumeQos(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/volumes", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/volumes", uuid, "qos", deleteModeQuery(deleteMode), nil)
 }
 
 // DeleteVmBackup deletes VmBackup
@@ -3691,7 +3389,10 @@ func (cli *ZSClient) SetVmSecurityLevel(ctx context.Context, uuid string, params
 
 // RemoveMdevDeviceSpecFromVmInstance removes MdevDeviceSpecFromVmInstance
 func (cli *ZSClient) RemoveMdevDeviceSpecFromVmInstance(ctx context.Context, mdevSpecUuid string, vmInstanceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/mdev-device-specs", mdevSpecUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(mdevSpecUuid, vmInstanceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/mdev-device-specs", mdevSpecUuid, fmt.Sprintf("vm-instances/%s", vmInstanceUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // SyncVolumeSize operates on VolumeSize
@@ -3707,20 +3408,12 @@ func (cli *ZSClient) SyncVolumeSize(ctx context.Context, uuid string, params par
 
 // GetTrashOnBackupStorage gets TrashOnBackupStorage by uuid
 func (cli *ZSClient) GetTrashOnBackupStorage(ctx context.Context) (*view.InstallPathRecycleInventoryView, error) {
-	var resp view.InstallPathRecycleInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/backup-storage/trash", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetTrashOnBackupStorageList")
 }
 
 // GetL3NetworkDhcpIpAddress gets L3NetworkDhcpIpAddress by uuid
 func (cli *ZSClient) GetL3NetworkDhcpIpAddress(ctx context.Context, uuid string) (*view.GetL3NetworkDhcpIpAddressView, error) {
-	var resp view.GetL3NetworkDhcpIpAddressView
-	if err := cli.GetWithRespKey(ctx, "v1/l3-networks", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetL3NetworkDhcpIpAddressView](ctx, cli, "v1/l3-networks/{id}/dhcp-ip", uuid, "", nil)
 }
 
 // ChangeDiskOfferingState changes DiskOfferingState
@@ -3754,11 +3447,7 @@ func (cli *ZSClient) RequestConsoleAccess(ctx context.Context, params param.Requ
 
 // GetBaremetalChassisPowerStatus gets BaremetalChassisPowerStatus by uuid
 func (cli *ZSClient) GetBaremetalChassisPowerStatus(ctx context.Context, uuid string) (*view.GetBaremetalChassisPowerStatusView, error) {
-	var resp view.GetBaremetalChassisPowerStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/baremetal/chassis", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetBaremetalChassisPowerStatusView](ctx, cli, "v1/baremetal/chassis/{id}/powerstatus", uuid, "", nil)
 }
 
 // UpdateEventData updates EventData
@@ -3796,7 +3485,7 @@ func (cli *ZSClient) RefreshFirewall(ctx context.Context, uuid string, params pa
 
 // DetachL3NetworksFromIPsecConnection operates on L3NetworksFromIPsecConnection
 func (cli *ZSClient) DetachL3NetworksFromIPsecConnection(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/ipsec", uuid, string(deleteMode))
+	return missingTarget("DetachL3NetworksFromIPsecConnectionWithTargets")
 }
 
 // UpdateAutoScalingGroupAddingNewInstanceRule updates AutoScalingGroupAddingNewInstanceRule
@@ -3812,7 +3501,7 @@ func (cli *ZSClient) UpdateAutoScalingGroupAddingNewInstanceRule(ctx context.Con
 
 // DeleteVmStaticIp deletes VmStaticIp
 func (cli *ZSClient) DeleteVmStaticIp(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return missingTarget("DeleteVmStaticIpWithTargets")
 }
 
 // AttachMonitorTriggerActionToTrigger operates on MonitorTriggerActionToTrigger
@@ -3826,11 +3515,7 @@ func (cli *ZSClient) AttachMonitorTriggerActionToTrigger(ctx context.Context, tr
 
 // GetFaultToleranceVms gets FaultToleranceVms by uuid
 func (cli *ZSClient) GetFaultToleranceVms(ctx context.Context) (*view.GetFaultToleranceVmsView, error) {
-	var resp view.GetFaultToleranceVmsView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/fault-tolerance/sub-vms", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetFaultToleranceVmsWithParams")
 }
 
 // ChangePreconfigurationTemplateState changes PreconfigurationTemplateState
@@ -3886,20 +3571,12 @@ func (cli *ZSClient) AttachL3NetworksToIPsecConnection(ctx context.Context, uuid
 
 // PrometheusQueryVmMonitoringData operates on PrometheusQueryVmMonitoringData
 func (cli *ZSClient) PrometheusQueryVmMonitoringData(ctx context.Context) (*view.PrometheusQueryVmMonitoringDataView, error) {
-	var resp view.PrometheusQueryVmMonitoringDataView
-	if err := cli.GetWithRespKey(ctx, "v1/prometheus/vm-instances", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("PrometheusQueryVmMonitoringDataWithParams")
 }
 
 // UpdateResourceConfigs updates ResourceConfigs
 func (cli *ZSClient) UpdateResourceConfigs(ctx context.Context, resourceUuid string, params param.UpdateResourceConfigsParam) (*view.ResourceConfigStructView, error) {
-	resp := view.ResourceConfigStructView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/resource-configurations/%s/resource-configs/actions", resourceUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.UpdateResourceConfigsList(ctx, resourceUuid, params))
 }
 
 // UpdateZceXClusterConfig updates ZceXClusterConfig
@@ -3935,11 +3612,7 @@ func (cli *ZSClient) AddNfsPrimaryStorage(ctx context.Context) (*view.PrimarySto
 
 // GetBlockPrimaryStorageMetadata gets BlockPrimaryStorageMetadata by uuid
 func (cli *ZSClient) GetBlockPrimaryStorageMetadata(ctx context.Context, params param.GetBlockPrimaryStorageMetadataParam) (*view.BlockPrimaryStorageInventoryView, error) {
-	resp := view.BlockPrimaryStorageInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/primary-storage/block/metadata"), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetBlockPrimaryStorageMetadataList(ctx, params))
 }
 
 // UpdateBonding updates Bonding
@@ -3986,13 +3659,7 @@ func (cli *ZSClient) DisableCbtTask(ctx context.Context, uuid string, params par
 
 // RefreshLocalRaid operates on LocalRaid
 func (cli *ZSClient) RefreshLocalRaid(ctx context.Context, params param.RefreshLocalRaidParam) (*view.RaidControllerInventoryView, error) {
-	resp := view.RaidControllerInventoryView{}
-	if err := cli.PutWithRespKey(ctx, "v1/storage-devices/local-raid/actions", "", "inventories", map[string]interface{}{
-		"refreshLocalRaid": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.RefreshLocalRaidList(ctx, params))
 }
 
 // AttachTagToResources operates on TagToResources
@@ -4033,11 +3700,7 @@ func (cli *ZSClient) ChangePrimaryStorageState(ctx context.Context, uuid string,
 
 // GetVpcAttachedNetflow gets VpcAttachedNetflow by uuid
 func (cli *ZSClient) GetVpcAttachedNetflow(ctx context.Context, uuid string, params param.GetVpcAttachedNetflowParam) (*view.FlowMeterInventoryView, error) {
-	resp := view.FlowMeterInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-netflow", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedNetflowList(ctx, uuid, params))
 }
 
 // GetAuditData gets AuditData by uuid
@@ -4062,7 +3725,7 @@ func (cli *ZSClient) SetVmSshKey(ctx context.Context, uuid string, params param.
 
 // DeleteLicense deletes License
 func (cli *ZSClient) DeleteLicense(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/licenses/mn", uuid, string(deleteMode))
+	return missingTarget("DeleteLicenseWithTargets")
 }
 
 // GetSpiceCertificates gets SpiceCertificates by uuid
@@ -4134,11 +3797,7 @@ func (cli *ZSClient) EjectZBox(ctx context.Context, uuid string, params param.Ej
 
 // PrometheusQueryMetadata operates on PrometheusQueryMetadata
 func (cli *ZSClient) PrometheusQueryMetadata(ctx context.Context) (*view.PrometheusQueryMetadataView, error) {
-	var resp view.PrometheusQueryMetadataView
-	if err := cli.GetWithRespKey(ctx, "v1/prometheus/meta-data", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("PrometheusQueryMetadataWithParams")
 }
 
 // CreateFirewallIpSetTemplate creates FirewallIpSetTemplate
@@ -4152,12 +3811,18 @@ func (cli *ZSClient) CreateFirewallIpSetTemplate(ctx context.Context, params par
 
 // DetachMonitorTriggerActionFromTrigger operates on MonitorTriggerActionFromTrigger
 func (cli *ZSClient) DetachMonitorTriggerActionFromTrigger(ctx context.Context, triggerUuid string, actionUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/monitoring/triggers", triggerUuid, fmt.Sprintf("trigger-actions/%s", actionUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(triggerUuid, actionUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/monitoring/triggers", triggerUuid, fmt.Sprintf("trigger-actions/%s", actionUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // DetachPolicyRouteRuleSetFromL3 operates on PolicyRouteRuleSetFromL3
 func (cli *ZSClient) DetachPolicyRouteRuleSetFromL3(ctx context.Context, ruleSetUuid string, l3Uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/policy-routes/rulesets", ruleSetUuid, fmt.Sprintf("l3networks/%s", l3Uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(ruleSetUuid, l3Uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/policy-routes/rulesets", ruleSetUuid, fmt.Sprintf("l3networks/%s", l3Uuid), deleteModeQuery(deleteMode), nil)
 }
 
 // QueryIpAddress queries IpAddress list
@@ -4197,11 +3862,7 @@ func (cli *ZSClient) DeleteFirewallRuleTemplate(ctx context.Context, uuid string
 
 // GetInterdependentL3NetworksImages gets InterdependentL3NetworksImages by uuid
 func (cli *ZSClient) GetInterdependentL3NetworksImages(ctx context.Context) (*view.GetInterdependentL3NetworkImageView, error) {
-	var resp view.GetInterdependentL3NetworkImageView
-	if err := cli.GetWithRespKey(ctx, "v1/images-l3networks/dependencies", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetInterdependentL3NetworksImagesWithParams")
 }
 
 // DetachPciDeviceFromVm operates on PciDeviceFromVm
@@ -4226,22 +3887,12 @@ func (cli *ZSClient) ValidateVolumeSnapshotChain(ctx context.Context, uuid strin
 
 // ChangeHostNetworkInterfaceLldpMode changes HostNetworkInterfaceLldpMode
 func (cli *ZSClient) ChangeHostNetworkInterfaceLldpMode(ctx context.Context, params param.ChangeHostNetworkInterfaceLldpModeParam) (*view.HostNetworkInterfaceLldpInventoryView, error) {
-	resp := view.HostNetworkInterfaceLldpInventoryView{}
-	if err := cli.PutWithRespKey(ctx, "v1/hostNetworkInterface/lldp/actions", "", "inventories", map[string]interface{}{
-		"changeHostNetworkInterfaceLldpMode": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.ChangeHostNetworkInterfaceLldpModeList(ctx, params))
 }
 
 // GetCandidateVmNicsForLoadBalancerServerGroup gets CandidateVmNicsForLoadBalancerServerGroup by uuid
 func (cli *ZSClient) GetCandidateVmNicsForLoadBalancerServerGroup(ctx context.Context) (*view.VmNicInventoryView, error) {
-	var resp view.VmNicInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/load-balancers/servergroups/candidate-nics", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateVmNicsForLoadBalancerServerGroupList(ctx))
 }
 
 // AttachIscsiServerToCluster operates on IscsiServerToCluster
@@ -4293,11 +3944,7 @@ func (cli *ZSClient) SetVRouterRouterId(ctx context.Context, vRouterUuid string,
 
 // GetCandidateAffinityGroupForAttachingVm gets CandidateAffinityGroupForAttachingVm by uuid
 func (cli *ZSClient) GetCandidateAffinityGroupForAttachingVm(ctx context.Context) (*view.AffinityGroupInventoryView, error) {
-	var resp view.AffinityGroupInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/affinityGroup/attachingVm", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateAffinityGroupForAttachingVmList")
 }
 
 // UpdateFirewallIpSetTemplate updates FirewallIpSetTemplate
@@ -4342,7 +3989,7 @@ func (cli *ZSClient) DeleteCdpTaskData(ctx context.Context, uuid string, params 
 
 // DetachHostFromHostSchedulingRuleGroup operates on HostFromHostSchedulingRuleGroup
 func (cli *ZSClient) DetachHostFromHostSchedulingRuleGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/hostSchedulingRuleGroup", uuid, string(deleteMode))
+	return missingTarget("DetachHostFromHostSchedulingRuleGroupWithTargets")
 }
 
 // UninstallSoftwarePackage operates on UninstallSoftwarePackage
@@ -4372,20 +4019,12 @@ func (cli *ZSClient) DeleteFirewall(ctx context.Context, uuid string, deleteMode
 
 // GetPciDeviceSpecCandidates gets PciDeviceSpecCandidates by uuid
 func (cli *ZSClient) GetPciDeviceSpecCandidates(ctx context.Context) (*view.PciDeviceSpecInventoryView, error) {
-	var resp view.PciDeviceSpecInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/pci-device-specs/candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPciDeviceSpecCandidatesList(ctx))
 }
 
 // GetVmCapabilities gets VmCapabilities by uuid
 func (cli *ZSClient) GetVmCapabilities(ctx context.Context, uuid string) (*view.GetVmCapabilitiesView, error) {
-	var resp view.GetVmCapabilitiesView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmCapabilitiesView](ctx, cli, "v1/vm-instances/{id}/capabilities", uuid, "", nil)
 }
 
 // ChangeAccessKeyState changes AccessKeyState
@@ -4410,30 +4049,25 @@ func (cli *ZSClient) AttachVmNicToVm(ctx context.Context, vmInstanceUuid, vmNicU
 
 // RemoveMonFromCephBackupStorage removes MonFromCephBackupStorage
 func (cli *ZSClient) RemoveMonFromCephBackupStorage(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/backup-storage/ceph", uuid, string(deleteMode))
+	return missingTarget("RemoveMonFromCephBackupStorageWithTargets")
 }
 
 // PrometheusQueryPassThrough operates on PrometheusQueryPassThrough
 func (cli *ZSClient) PrometheusQueryPassThrough(ctx context.Context) (*view.PrometheusQueryPassThroughView, error) {
-	var resp view.PrometheusQueryPassThroughView
-	if err := cli.GetWithRespKey(ctx, "v1/prometheus/all", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("PrometheusQueryPassThroughWithParams")
 }
 
 // GetVmDeviceAddress gets VmDeviceAddress by uuid
 func (cli *ZSClient) GetVmDeviceAddress(ctx context.Context) (*view.GetVmDeviceAddressView, error) {
-	var resp view.GetVmDeviceAddressView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/devices", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVmDeviceAddressWithParams")
 }
 
 // RemoveInstanceFromMonitorGroup removes InstanceFromMonitorGroup
 func (cli *ZSClient) RemoveInstanceFromMonitorGroup(ctx context.Context, groupUuid string, instanceUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/zwatch/monitorgroups", groupUuid, fmt.Sprintf("actions/%s", instanceUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(groupUuid, instanceUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/zwatch/monitorgroups", groupUuid, fmt.Sprintf("actions/%s", instanceUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // CleanQueue operates on Queue
@@ -4449,7 +4083,7 @@ func (cli *ZSClient) CleanQueue(ctx context.Context, params param.CleanQueuePara
 
 // RemoveAccessControlListFromLoadBalancer removes AccessControlListFromLoadBalancer
 func (cli *ZSClient) RemoveAccessControlListFromLoadBalancer(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/load-balancers/listeners", uuid, string(deleteMode))
+	return missingTarget("RemoveAccessControlListFromLoadBalancerWithTargets")
 }
 
 // RemoveLabelFromEventSubscription removes LabelFromEventSubscription
@@ -4470,11 +4104,7 @@ func (cli *ZSClient) ChangeInstanceOfferingState(ctx context.Context, uuid strin
 
 // GetAccountGroupTree gets AccountGroupTree by uuid
 func (cli *ZSClient) GetAccountGroupTree(ctx context.Context) (*view.AccountGroupViewView, error) {
-	var resp view.GetAccountGroupTreeView
-	if err := cli.GetWithRespKey(ctx, "v1/account-groups/tree", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return readAction[view.AccountGroupViewView](ctx, cli, "v1/account-groups/tree", "", "inventory", nil)
 }
 
 // GetBackupStorageCapacity gets BackupStorageCapacity by uuid
@@ -4598,34 +4228,22 @@ func (cli *ZSClient) PreviewResourceStack(ctx context.Context, params param.Prev
 
 // GetVmvNUMATopology gets VmvNUMATopology by uuid
 func (cli *ZSClient) GetVmvNUMATopology(ctx context.Context, uuid string) (*view.GetVmvNUMATopologyView, error) {
-	var resp view.GetVmvNUMATopologyView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmvNUMATopologyView](ctx, cli, "v1/vm-instances/{id}/vnuma-topology", uuid, "", nil)
 }
 
 // RemoveSchedulerJobsFromSchedulerJobGroup removes SchedulerJobsFromSchedulerJobGroup
 func (cli *ZSClient) RemoveSchedulerJobsFromSchedulerJobGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/scheduler/jobgroups", uuid, string(deleteMode))
+	return missingTarget("RemoveSchedulerJobsFromSchedulerJobGroupWithTargets")
 }
 
 // GetManagementNodesStatus gets ManagementNodesStatus by uuid
 func (cli *ZSClient) GetManagementNodesStatus(ctx context.Context) (*view.ManagementsStatusViewView, error) {
-	var resp view.GetManagementNodesStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/management-nodes/status", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return readAction[view.ManagementsStatusViewView](ctx, cli, "v1/management-nodes/status", "", "inventory", nil)
 }
 
 // GetHostPhysicalMemoryFacts gets HostPhysicalMemoryFacts by uuid
 func (cli *ZSClient) GetHostPhysicalMemoryFacts(ctx context.Context, uuid string) (*view.HostPhysicalMemoryInventoryView, error) {
-	var resp view.HostPhysicalMemoryInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts/physical-memory-facts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetHostPhysicalMemoryFactsList(ctx, uuid))
 }
 
 // GetLicenseInfo returns ErrNotSupported when the global license endpoint returns 404.
@@ -4666,6 +4284,9 @@ func (cli *ZSClient) AttachPriceTableToAccount(ctx context.Context, tableUuid, a
 
 // GetUploadSoftwarePackageJobDetails gets UploadSoftwarePackageJobDetails by uuid
 func (cli *ZSClient) GetUploadSoftwarePackageJobDetails(ctx context.Context, uuid string) (*view.GetUploadSoftwarePackageJobDetailsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetUploadSoftwarePackageJobDetailsView
 	if err := cli.GetWithRespKey(ctx, "v1/software-package/upload-jobs/details", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -4695,16 +4316,12 @@ func (cli *ZSClient) AttachScsiLunToVmInstance(ctx context.Context, vmInstanceUu
 
 // GetVmUptime gets VmUptime by uuid
 func (cli *ZSClient) GetVmUptime(ctx context.Context, uuid string) (*view.GetVmUptimeView, error) {
-	var resp view.GetVmUptimeView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmUptimeView](ctx, cli, "v1/vm-instances/{id}/uptime", uuid, "", nil)
 }
 
 // RemoveRemoteCidrsFromIPsecConnection removes RemoteCidrsFromIPsecConnection
 func (cli *ZSClient) RemoveRemoteCidrsFromIPsecConnection(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/ipsec", uuid, string(deleteMode))
+	return missingTarget("RemoveRemoteCidrsFromIPsecConnectionWithTargets")
 }
 
 // AddMonToCephPrimaryStorage adds MonToCephPrimaryStorage
@@ -4785,13 +4402,7 @@ func (cli *ZSClient) RemoveBackendServerFromServerGroup(ctx context.Context, ser
 
 // UpdateVirtualSwitchUplinkBondings updates VirtualSwitchUplinkBondings
 func (cli *ZSClient) UpdateVirtualSwitchUplinkBondings(ctx context.Context, uuid string, params param.UpdateVirtualSwitchUplinkBondingsParam) (*view.HostNetworkBondingInventoryView, error) {
-	resp := view.HostNetworkBondingInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/l2-networks/virtual-switch", uuid, "uplink-bondings", "inventories", map[string]interface{}{
-		"updateVirtualSwitchUplinkBondings": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.UpdateVirtualSwitchUplinkBondingsList(ctx, uuid, params))
 }
 
 // GetPlatformTimeZone gets PlatformTimeZone by uuid
@@ -4805,11 +4416,7 @@ func (cli *ZSClient) GetPlatformTimeZone(ctx context.Context) (*view.GetPlatform
 
 // GetVpcAttachedVip gets VpcAttachedVip by uuid
 func (cli *ZSClient) GetVpcAttachedVip(ctx context.Context, uuid string, params param.GetVpcAttachedVipParam) (*view.VipInventoryView, error) {
-	resp := view.VipInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-vip", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedVipList(ctx, uuid, params))
 }
 
 // AddIpv6Range adds Ipv6Range
@@ -4860,7 +4467,10 @@ func (cli *ZSClient) CheckBaremetalChassisConfigFile(ctx context.Context, params
 
 // DetachL2NetworkFromCluster operates on L2NetworkFromCluster
 func (cli *ZSClient) DetachL2NetworkFromCluster(ctx context.Context, l2NetworkUuid string, clusterUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("clusters/%s", clusterUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(l2NetworkUuid, clusterUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/l2-networks", l2NetworkUuid, fmt.Sprintf("clusters/%s", clusterUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // ChangeMulticastRouterState changes MulticastRouterState
@@ -4876,11 +4486,7 @@ func (cli *ZSClient) ChangeMulticastRouterState(ctx context.Context, uuid string
 
 // GetFreeIp gets FreeIp by uuid
 func (cli *ZSClient) GetFreeIp(ctx context.Context) (*view.FreeIpInventoryView, error) {
-	var resp view.FreeIpInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/l3-networks/ip/free", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetFreeIpList(ctx))
 }
 
 func (cli *ZSClient) GetFreeIpOfL3Network(ctx context.Context, uuid string) ([]view.FreeIpInventoryView, error) {
@@ -5062,25 +4668,20 @@ func (cli *ZSClient) MoveDirectory(ctx context.Context, params param.MoveDirecto
 
 // DetachVRouterRouteTableFromVRouter operates on VRouterRouteTableFromVRouter
 func (cli *ZSClient) DetachVRouterRouteTableFromVRouter(ctx context.Context, routeTableUuid string, virtualRouterVmUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/vrouter-route-tables", routeTableUuid, fmt.Sprintf("detach/%s", virtualRouterVmUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(routeTableUuid, virtualRouterVmUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/vrouter-route-tables", routeTableUuid, fmt.Sprintf("detach/%s", virtualRouterVmUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // GetVRouterOspfNeighbor gets VRouterOspfNeighbor by uuid
 func (cli *ZSClient) GetVRouterOspfNeighbor(ctx context.Context, uuid string) (*view.GetVRouterOspfNeighborView, error) {
-	var resp view.GetVRouterOspfNeighborView
-	if err := cli.GetWithRespKey(ctx, "v1/routerArea", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVRouterOspfNeighborView](ctx, cli, "v1/routerArea/{id}/neighbor", uuid, "", nil)
 }
 
 // GetVipUsedPorts gets VipUsedPorts by uuid
 func (cli *ZSClient) GetVipUsedPorts(ctx context.Context, uuid string) (*view.VipPortRangeInventoryView, error) {
-	var resp view.VipPortRangeInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vips", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVipUsedPortsList")
 }
 
 // SetVmConsolePassword operates on VmConsolePassword
@@ -5125,15 +4726,14 @@ func (cli *ZSClient) CleanUpStorageTrashOnPrimaryStorage(ctx context.Context, uu
 
 // GetMdevDeviceSpecCandidates gets MdevDeviceSpecCandidates by uuid
 func (cli *ZSClient) GetMdevDeviceSpecCandidates(ctx context.Context) (*view.MdevDeviceSpecInventoryView, error) {
-	var resp view.MdevDeviceSpecInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/mdev-device-specs/candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetMdevDeviceSpecCandidatesList(ctx))
 }
 
 // GetFlowMeterRouterId gets FlowMeterRouterId by uuid
 func (cli *ZSClient) GetFlowMeterRouterId(ctx context.Context, uuid string) (*view.GetFlowMeterRouterIdView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetFlowMeterRouterIdView
 	if err := cli.GetWithRespKey(ctx, "v1/flowmeters", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -5143,11 +4743,7 @@ func (cli *ZSClient) GetFlowMeterRouterId(ctx context.Context, uuid string) (*vi
 
 // GetPciDeviceCandidatesForNewCreateVm gets PciDeviceCandidatesForNewCreateVm by uuid
 func (cli *ZSClient) GetPciDeviceCandidatesForNewCreateVm(ctx context.Context) (*view.PciDeviceInventoryView, error) {
-	var resp view.PciDeviceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/pci-device/candidate-pci-devices-for-new-create-vm", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPciDeviceCandidatesForNewCreateVmList(ctx))
 }
 
 // QueryVRouterFlowMeterNetwork queries VRouterFlowMeterNetwork list
@@ -5173,11 +4769,7 @@ func (cli *ZSClient) PageVRouterFlowMeterNetwork(ctx context.Context, params *pa
 
 // GetHostTask gets HostTask by uuid
 func (cli *ZSClient) GetHostTask(ctx context.Context) (*view.GetChainTaskView, error) {
-	var resp view.GetChainTaskView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts/task-details", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetHostTaskWithParams")
 }
 
 // GetManagementNodeDirCapacity gets ManagementNodeDirCapacity by uuid
@@ -5227,20 +4819,12 @@ func (cli *ZSClient) SubscribeSNSTopic(ctx context.Context, topicUuid, endpointU
 
 // GetCandidateVmNicForSecurityGroup gets CandidateVmNicForSecurityGroup by uuid
 func (cli *ZSClient) GetCandidateVmNicForSecurityGroup(ctx context.Context, uuid string) (*view.VmNicInventoryView, error) {
-	var resp view.VmNicInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/security-groups", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateVmNicForSecurityGroupList(ctx, uuid))
 }
 
 // GetVmRDP gets VmRDP by uuid
 func (cli *ZSClient) GetVmRDP(ctx context.Context, uuid string) (*view.GetVmRDPView, error) {
-	var resp view.GetVmRDPView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmRDPView](ctx, cli, "v1/vm-instances/{id}/rdp", uuid, "", nil)
 }
 
 // AttachPciDeviceToVm operates on PciDeviceToVm
@@ -5254,16 +4838,12 @@ func (cli *ZSClient) AttachPciDeviceToVm(ctx context.Context, pciDeviceUuid stri
 
 // CleanupBillingUsage operates on upBillingUsage
 func (cli *ZSClient) CleanupBillingUsage(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/billings/usage", uuid, string(deleteMode))
+	return missingTarget("CleanupBillingUsage")
 }
 
 // GetCandidateL2NetworksForAttachingCluster gets CandidateL2NetworksForAttachingCluster by uuid
 func (cli *ZSClient) GetCandidateL2NetworksForAttachingCluster(ctx context.Context, uuid string) (*view.L2NetworkDataView, error) {
-	var resp view.L2NetworkDataView
-	if err := cli.GetWithRespKey(ctx, "v1/cluster", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateL2NetworksForAttachingClusterList(ctx, uuid))
 }
 
 // IsOpensourceVersion operates on IsOpensourceVersion
@@ -5305,11 +4885,7 @@ func (cli *ZSClient) GetAllMetricMetadata(ctx context.Context) (*view.GetAllMetr
 
 // GetResourceFromResourceStack gets ResourceFromResourceStack by uuid
 func (cli *ZSClient) GetResourceFromResourceStack(ctx context.Context) (*view.GetResourceFromResourceStackView, error) {
-	var resp view.GetResourceFromResourceStackView
-	if err := cli.GetWithRespKey(ctx, "v1/cloudformation/stack/resources", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceFromResourceStackWithParams")
 }
 
 // MoveResourcesToDirectory operates on MoveResourcesToDirectory
@@ -5417,11 +4993,7 @@ func (cli *ZSClient) ChangeBaremetalChassisState(ctx context.Context, uuid strin
 
 // GetAttachableVpcL3Network gets AttachableVpcL3Network by uuid
 func (cli *ZSClient) GetAttachableVpcL3Network(ctx context.Context, uuid string, params param.GetAttachableVpcL3NetworkParam) (*view.L3NetworkInventoryView, error) {
-	resp := view.L3NetworkInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attachable-vpc-l3s", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetAttachableVpcL3NetworkList(ctx, uuid, params))
 }
 
 // AttachSshKeyPairToVmInstance operates on SshKeyPairToVmInstance
@@ -5467,11 +5039,7 @@ func (cli *ZSClient) ReloadElaboration(ctx context.Context) (*view.ReloadElabora
 
 // GetL3NetworkMtu gets L3NetworkMtu by uuid
 func (cli *ZSClient) GetL3NetworkMtu(ctx context.Context, uuid string) (*view.GetL3NetworkMtuView, error) {
-	var resp view.GetL3NetworkMtuView
-	if err := cli.GetWithRespKey(ctx, "v1/l3-networks", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetL3NetworkMtuView](ctx, cli, "v1/l3-networks/{id}/mtu", uuid, "", nil)
 }
 
 // ReconnectVirtualRouter operates on VirtualRouter
@@ -5498,11 +5066,7 @@ func (cli *ZSClient) UpdateSecurityGroupRulePriority(ctx context.Context, securi
 
 // GetResourceInAccountGroup gets ResourceInAccountGroup by uuid
 func (cli *ZSClient) GetResourceInAccountGroup(ctx context.Context, uuid string) (*view.GetResourceInAccountGroupView, error) {
-	var resp view.GetResourceInAccountGroupView
-	if err := cli.GetWithRespKey(ctx, "v1/account-groups", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetResourceInAccountGroupView](ctx, cli, "v1/account-groups/{id}/resources", uuid, "", nil)
 }
 
 // AddDnsToL3Network adds DnsToL3Network
@@ -5570,20 +5134,12 @@ func (cli *ZSClient) RestartResourceStack(ctx context.Context, uuid string, para
 
 // GetVmMigrationCandidateHosts gets VmMigrationCandidateHosts by uuid
 func (cli *ZSClient) GetVmMigrationCandidateHosts(ctx context.Context, uuid string) (*view.HostInventoryView, error) {
-	var resp view.HostInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVmMigrationCandidateHostsList(ctx, uuid))
 }
 
 // GetCandidateL3NetworksForIpSecConnection gets CandidateL3NetworksForIpSecConnection by uuid
 func (cli *ZSClient) GetCandidateL3NetworksForIpSecConnection(ctx context.Context) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/ipsec/candidatesL3Networks", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateL3NetworksForIpSecConnectionList(ctx))
 }
 
 // AttachBackupStorageToZone operates on BackupStorageToZone
@@ -5638,31 +5194,17 @@ func (cli *ZSClient) CreateVmInstanceFromTemplatedVmInstance(ctx context.Context
 
 // GetZStoneCapability gets ZStoneCapability by uuid
 func (cli *ZSClient) GetZStoneCapability(ctx context.Context) (*view.GetZStoneCapabilityView, error) {
-	var resp view.GetZStoneCapabilityView
-	if err := cli.GetWithRespKey(ctx, "v1/zstone-plugin/capability", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetZStoneCapabilityWithParams")
 }
 
 // GetLatestGuestToolsForVm gets LatestGuestToolsForVm by uuid
 func (cli *ZSClient) GetLatestGuestToolsForVm(ctx context.Context, uuid string) (*view.GuestToolsInventoryView, error) {
-	var resp view.GetLatestGuestToolsForVmView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return readAction[view.GuestToolsInventoryView](ctx, cli, "v1/vm-instances/{id}/latest-guest-tools", uuid, "inventory", nil)
 }
 
 // SyncVmBackupFromImageStoreBackupStorage operates on VmBackupFromImageStoreBackupStorage
 func (cli *ZSClient) SyncVmBackupFromImageStoreBackupStorage(ctx context.Context, groupUuid string, params param.SyncVmBackupFromImageStoreBackupStorageParam) (*view.VolumeBackupInventoryView, error) {
-	resp := view.VolumeBackupInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/vm-backups", groupUuid, "actions", "inventories", map[string]interface{}{
-		"syncVmBackupFromImageStoreBackupStorage": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.SyncVmBackupFromImageStoreBackupStorageList(ctx, groupUuid, params))
 }
 
 // PowerOffBaremetalChassis operates on PowerOffBaremetalChassis
@@ -5678,11 +5220,7 @@ func (cli *ZSClient) PowerOffBaremetalChassis(ctx context.Context, chassisUuid s
 
 // GetCandidateInterfaceVlanIds gets CandidateInterfaceVlanIds by uuid
 func (cli *ZSClient) GetCandidateInterfaceVlanIds(ctx context.Context) (*view.GetCandidateInterfaceVlanIdsView, error) {
-	var resp view.GetCandidateInterfaceVlanIdsView
-	if err := cli.GetWithRespKey(ctx, "v1/host/network-interface-vlan-ids", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateInterfaceVlanIdsWithParams")
 }
 
 // AddCertificateToLoadBalancerListener adds CertificateToLoadBalancerListener
@@ -5705,7 +5243,7 @@ func (cli *ZSClient) CreateFaultToleranceVmInstance(ctx context.Context, params 
 
 // DeleteResourceStackVmPortMonitor deletes ResourceStackVmPortMonitor
 func (cli *ZSClient) DeleteResourceStackVmPortMonitor(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/cloudformation/stack/monitor/delvm", uuid, string(deleteMode))
+	return missingTarget("DeleteResourceStackVmPortMonitorWithTargets")
 }
 
 // GetNetworkServiceTypes gets NetworkServiceTypes by uuid
@@ -5719,7 +5257,7 @@ func (cli *ZSClient) GetNetworkServiceTypes(ctx context.Context) (*view.GetNetwo
 
 // DeleteVmUserDefinedXml deletes VmUserDefinedXml
 func (cli *ZSClient) DeleteVmUserDefinedXml(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "xml", deleteModeQuery(deleteMode), nil)
 }
 
 // DeleteGCJob deletes GCJob
@@ -5729,7 +5267,10 @@ func (cli *ZSClient) DeleteGCJob(ctx context.Context, uuid string, deleteMode pa
 
 // DeleteEmailAddressOfSNSEmailEndpoint deletes EmailAddressOfSNSEmailEndpoint
 func (cli *ZSClient) DeleteEmailAddressOfSNSEmailEndpoint(ctx context.Context, endpointUuid string, emailAddressUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/emails", endpointUuid, fmt.Sprintf("email-addresses/%s", emailAddressUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(endpointUuid, emailAddressUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/emails", endpointUuid, fmt.Sprintf("email-addresses/%s", emailAddressUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // GetCurrentTime gets CurrentTime by uuid
@@ -5765,20 +5306,12 @@ func (cli *ZSClient) DeleteSSOClient(ctx context.Context, params param.DeleteSSO
 
 // GetVpcAttachedIpsec gets VpcAttachedIpsec by uuid
 func (cli *ZSClient) GetVpcAttachedIpsec(ctx context.Context, uuid string, params param.GetVpcAttachedIpsecParam) (*view.IPsecConnectionInventoryView, error) {
-	resp := view.IPsecConnectionInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-ipsec", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedIpsecList(ctx, uuid, params))
 }
 
 // GetVmAttachableL3Network gets VmAttachableL3Network by uuid
 func (cli *ZSClient) GetVmAttachableL3Network(ctx context.Context, uuid string) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVmAttachableL3NetworkList(ctx, uuid))
 }
 
 // GetImagesFromImageStoreBackupStorage gets ImagesFromImageStoreBackupStorage by uuid
@@ -5814,15 +5347,14 @@ func (cli *ZSClient) GetElaborationCategories(ctx context.Context) (*view.GetEla
 
 // GetScsiLunCandidatesForAttachingVm gets ScsiLunCandidatesForAttachingVm by uuid
 func (cli *ZSClient) GetScsiLunCandidatesForAttachingVm(ctx context.Context, uuid string) (*view.ScsiLunInventoryView, error) {
-	var resp view.ScsiLunInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetScsiLunCandidatesForAttachingVmList(ctx, uuid))
 }
 
 // GetVmInstanceProtectedRecoveryPoints gets VmInstanceProtectedRecoveryPoints by uuid
 func (cli *ZSClient) GetVmInstanceProtectedRecoveryPoints(ctx context.Context, uuid string) (*view.GetVmInstanceProtectedRecoveryPointsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetVmInstanceProtectedRecoveryPointsView
 	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -5841,11 +5373,7 @@ func (cli *ZSClient) AddVmToVmSchedulingRuleGroup(ctx context.Context, vmGroupUu
 
 // GetHostMultipathTopology gets HostMultipathTopology by uuid
 func (cli *ZSClient) GetHostMultipathTopology(ctx context.Context) (*view.GetHostMultipathTopologyView, error) {
-	var resp view.GetHostMultipathTopologyView
-	if err := cli.GetWithRespKey(ctx, "v1/storage-devices/multipath/topology", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetHostMultipathTopologyWithParams")
 }
 
 // GetHostWebSshUrl gets HostWebSshUrl by uuid
@@ -5879,11 +5407,7 @@ func (cli *ZSClient) SetL3NetworkMtu(ctx context.Context, l3NetworkUuid string, 
 
 // GetL3NetworkRouterInterfaceIp gets L3NetworkRouterInterfaceIp by uuid
 func (cli *ZSClient) GetL3NetworkRouterInterfaceIp(ctx context.Context, uuid string) (*view.GetL3NetworkRouterInterfaceIpView, error) {
-	var resp view.GetL3NetworkRouterInterfaceIpView
-	if err := cli.GetWithRespKey(ctx, "v1/l3-networks", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetL3NetworkRouterInterfaceIpView](ctx, cli, "v1/l3-networks/{id}/router-interface-ip", uuid, "", nil)
 }
 
 // SyncVmClock operates on VmClock
@@ -5929,6 +5453,9 @@ func (cli *ZSClient) CreateSNSSnmpEndpoint(ctx context.Context) (*view.SNSApplic
 
 // GetHostNetworkFacts gets HostNetworkFacts by uuid
 func (cli *ZSClient) GetHostNetworkFacts(ctx context.Context, uuid string) (*view.GetHostNetworkFactsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetHostNetworkFactsView
 	if err := cli.GetWithRespKey(ctx, "v1/hosts/network-facts", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -5949,16 +5476,15 @@ func (cli *ZSClient) CleanUpTrashOnBackupStorage(ctx context.Context, uuid strin
 
 // AddVRouterNetworksToFlowMeter adds VRouterNetworksToFlowMeter
 func (cli *ZSClient) AddVRouterNetworksToFlowMeter(ctx context.Context, flowMeterUuid, vRouterUuid string, params param.AddVRouterNetworksToFlowMeterParam) (*view.NetworkRouterFlowMeterRefInventoryView, error) {
-	resp := view.NetworkRouterFlowMeterRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/flowmeters/%s/router/%s/addnetworks", flowMeterUuid, vRouterUuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.AddVRouterNetworksToFlowMeterList(ctx, flowMeterUuid, vRouterUuid, params))
 }
 
 // DetachPriceTableFromAccount operates on PriceTableFromAccount
 func (cli *ZSClient) DetachPriceTableFromAccount(ctx context.Context, tableUuid string, accountUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/billings/price-tables", tableUuid, fmt.Sprintf("accounts/%s", accountUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(tableUuid, accountUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/billings/price-tables", tableUuid, fmt.Sprintf("accounts/%s", accountUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // SetVmBootVolume operates on VmBootVolume
@@ -5974,11 +5500,7 @@ func (cli *ZSClient) SetVmBootVolume(ctx context.Context, vmInstanceUuid string,
 
 // UnlockIdentity operates on UnlockIdentity
 func (cli *ZSClient) UnlockIdentity(ctx context.Context) (*view.UnlockIdentityView, error) {
-	var resp view.UnlockIdentityView
-	if err := cli.GetWithRespKey(ctx, "v1/login/control/unlock", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("UnlockIdentityWithParams")
 }
 
 // GetCandidateVmNicsForPortMirror gets CandidateVmNicsForPortMirror by uuid
@@ -6055,20 +5577,12 @@ func (cli *ZSClient) SetVmConsoleMode(ctx context.Context, uuid string, params p
 
 // GetVmEmulatorPinning gets VmEmulatorPinning by uuid
 func (cli *ZSClient) GetVmEmulatorPinning(ctx context.Context, uuid string) (*view.GetVmEmulatorPinningView, error) {
-	var resp view.GetVmEmulatorPinningView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmEmulatorPinningView](ctx, cli, "v1/vm-instances/{id}/emulator-pinning", uuid, "", nil)
 }
 
 // GetDataVolumeAttachableVm gets DataVolumeAttachableVm by uuid
 func (cli *ZSClient) GetDataVolumeAttachableVm(ctx context.Context, uuid string) (*view.VmInstanceInventoryView, error) {
-	var resp view.VmInstanceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetDataVolumeAttachableVmList(ctx, uuid))
 }
 
 // AddIpRangeByNetworkCidr adds IpRangeByNetworkCidr
@@ -6082,11 +5596,7 @@ func (cli *ZSClient) AddIpRangeByNetworkCidr(ctx context.Context, l3NetworkUuid 
 
 // GetLdapEntry gets LdapEntry by uuid
 func (cli *ZSClient) GetLdapEntry(ctx context.Context) (*view.LdapEntryInventoryView, error) {
-	var resp view.LdapEntryInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/ldap/entry", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetLdapEntryList")
 }
 
 // CreateL2NoVlanNetwork creates L2NoVlanNetwork
@@ -6140,11 +5650,7 @@ func (cli *ZSClient) GetLicenseUKeyStatus(ctx context.Context) (*view.UKeyInvent
 
 // GetResourceNames gets ResourceNames by uuid
 func (cli *ZSClient) GetResourceNames(ctx context.Context) (*view.ResourceInventoryView, error) {
-	var resp view.ResourceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/resources/names", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceNamesList")
 }
 
 // SetL3NetworkRouterInterfaceIp operates on L3NetworkRouterInterfaceIp
@@ -6189,7 +5695,10 @@ func (cli *ZSClient) PageEthernetVF(ctx context.Context, params *param.QueryPara
 
 // DetachPrimaryStorageFromCluster operates on PrimaryStorageFromCluster
 func (cli *ZSClient) DetachPrimaryStorageFromCluster(ctx context.Context, clusterUuid string, primaryStorageUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("primary-storage/%s", primaryStorageUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(clusterUuid, primaryStorageUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("primary-storage/%s", primaryStorageUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // UpdateFirewallRuleTemplate updates FirewallRuleTemplate
@@ -6205,11 +5714,7 @@ func (cli *ZSClient) UpdateFirewallRuleTemplate(ctx context.Context, uuid string
 
 // GetUsbDeviceCandidatesForAttachingVm gets UsbDeviceCandidatesForAttachingVm by uuid
 func (cli *ZSClient) GetUsbDeviceCandidatesForAttachingVm(ctx context.Context, uuid string) (*view.UsbDeviceInventoryView, error) {
-	var resp view.UsbDeviceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetUsbDeviceCandidatesForAttachingVmList(ctx, uuid))
 }
 
 // GetFactoryModeState gets FactoryModeState by uuid
@@ -6232,11 +5737,7 @@ func (cli *ZSClient) CheckStackTemplateParameters(ctx context.Context, params pa
 
 // GetCandidateL3NetworksForLoadBalancer gets CandidateL3NetworksForLoadBalancer by uuid
 func (cli *ZSClient) GetCandidateL3NetworksForLoadBalancer(ctx context.Context, uuid string) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/load-balancers/listeners", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateL3NetworksForLoadBalancerList(ctx, uuid))
 }
 
 // AddServerGroupToLoadBalancerListener adds ServerGroupToLoadBalancerListener
@@ -6250,11 +5751,7 @@ func (cli *ZSClient) AddServerGroupToLoadBalancerListener(ctx context.Context, l
 
 // GetActiveAlarmStatus gets ActiveAlarmStatus by uuid
 func (cli *ZSClient) GetActiveAlarmStatus(ctx context.Context) (*view.GetActiveAlarmStatusView, error) {
-	var resp view.GetActiveAlarmStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/zwatch/activealarms/status", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetActiveAlarmStatusWithParams")
 }
 
 // PowerResetHost operates on PowerResetHost
@@ -6302,7 +5799,7 @@ func (cli *ZSClient) RevertVmFromVmBackup(ctx context.Context, groupUuid string,
 
 // DeleteZceXAlertPlatform deletes ZceXAlertPlatform
 func (cli *ZSClient) DeleteZceXAlertPlatform(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/zce-x-plugin", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/zce-x-plugin", uuid, "alert-platform", deleteModeQuery(deleteMode), nil)
 }
 
 // AttachNvmeServerToCluster operates on NvmeServerToCluster
@@ -6406,11 +5903,7 @@ func (cli *ZSClient) CalculateImageHash(ctx context.Context, uuid string, params
 
 // GetVpcIPsecLog gets VpcIPsecLog by uuid
 func (cli *ZSClient) GetVpcIPsecLog(ctx context.Context) (*view.GetVpcIPsecLogView, error) {
-	var resp view.GetVpcIPsecLogView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers/ipseclog", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVpcIPsecLogWithParams")
 }
 
 // CreateVmInstanceFromOvf creates VmInstanceFromOvf
@@ -6424,17 +5917,7 @@ func (cli *ZSClient) CreateVmInstanceFromOvf(ctx context.Context, params param.C
 
 // CreateVmInstanceFromOvfAsync Async
 func (cli *ZSClient) CreateVmInstanceFromOvfAsync(ctx context.Context, params param.CreateVmInstanceFromOvfParam) (string, error) {
-
-	resource := "ovf/create-vm-instance"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/ovf/create-vm-instance", "", params, nil, true)
 }
 
 // GetL2NetworkTypes gets L2NetworkTypes by uuid
@@ -6490,11 +5973,7 @@ func (cli *ZSClient) AttachGuestToolsIsoToVm(ctx context.Context, uuid string, p
 
 // GetVmTask gets VmTask by uuid
 func (cli *ZSClient) GetVmTask(ctx context.Context) (*view.GetChainTaskView, error) {
-	var resp view.GetChainTaskView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/task-details", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVmTaskWithParams")
 }
 
 // DisableCdpTask operates on DisableCdpTask
@@ -6528,11 +6007,7 @@ func (cli *ZSClient) ZSha2Demote(ctx context.Context) (*view.ZSha2DemoteEventVie
 
 // CreateBonding creates Bonding
 func (cli *ZSClient) CreateBonding(ctx context.Context, params param.CreateBondingParam) (*view.HostNetworkBondingInventoryView, error) {
-	resp := view.HostNetworkBondingInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/hosts/bondings"), "inventory", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.CreateBondingList(ctx, params))
 }
 
 // ChangeResourceOwner changes ResourceOwner
@@ -6546,11 +6021,7 @@ func (cli *ZSClient) ChangeResourceOwner(ctx context.Context, accountUuid string
 
 // GetHostIommuState gets HostIommuState by uuid
 func (cli *ZSClient) GetHostIommuState(ctx context.Context, uuid string) (*view.GetHostIommuStateView, error) {
-	var resp view.GetHostIommuStateView
-	if err := cli.GetWithRespKey(ctx, "v1/pci-device/hosts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetHostIommuStateView](ctx, cli, "v1/pci-device/hosts/{id}/state", uuid, "", nil)
 }
 
 // DetachUsbDeviceFromVm operates on UsbDeviceFromVm
@@ -6564,11 +6035,7 @@ func (cli *ZSClient) DetachUsbDeviceFromVm(ctx context.Context, usbDeviceUuid st
 
 // GetMetricData gets MetricData by uuid
 func (cli *ZSClient) GetMetricData(ctx context.Context) (*view.GetMetricDataView, error) {
-	var resp view.GetMetricDataView
-	if err := cli.GetWithRespKey(ctx, "v1/zwatch/metrics", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetMetricDataWithParams")
 }
 
 // EnableCbtTask operates on EnableCbtTask
@@ -6587,7 +6054,10 @@ func (cli *ZSClient) CreateDataVolumeTemplateFromVolumeSnapshot(ctx context.Cont
 
 // DetachRoleFromAccount operates on RoleFromAccount
 func (cli *ZSClient) DetachRoleFromAccount(ctx context.Context, accountUuid string, roleUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/identities/accounts", accountUuid, fmt.Sprintf("roles/%s", roleUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(accountUuid, roleUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/identities/accounts", accountUuid, fmt.Sprintf("roles/%s", roleUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // AddLabelToEventSubscription adds LabelToEventSubscription
@@ -6610,11 +6080,7 @@ func (cli *ZSClient) AddRendezvousPointToMulticastRouter(ctx context.Context, uu
 
 // GetVpcVRouterDistributedRoutingConnections gets VpcVRouterDistributedRoutingConnections by uuid
 func (cli *ZSClient) GetVpcVRouterDistributedRoutingConnections(ctx context.Context, uuid string) (*view.StringView, error) {
-	var resp view.StringView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVpcVRouterDistributedRoutingConnectionsWithParams")
 }
 
 // QuerySNSTopicSubscriber queries SNSTopicSubscriber list
@@ -6662,20 +6128,12 @@ func (cli *ZSClient) SetVmUsbRedirect(ctx context.Context, uuid string, params p
 
 // GetHostCandidatesForVmMigration gets HostCandidatesForVmMigration by uuid
 func (cli *ZSClient) GetHostCandidatesForVmMigration(ctx context.Context, uuid string) (*view.HostInventoryView, error) {
-	var resp view.HostInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage/hosts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetHostCandidatesForVmMigrationList")
 }
 
 // GetVmNicAttachableEips gets VmNicAttachableEips by uuid
 func (cli *ZSClient) GetVmNicAttachableEips(ctx context.Context, uuid string) (*view.EipInventoryView, error) {
-	var resp view.EipInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances/nics", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVmNicAttachableEipsList(ctx, uuid))
 }
 
 // UpdateFactoryModeState updates FactoryModeState
@@ -6711,11 +6169,7 @@ func (cli *ZSClient) DebugSignal(ctx context.Context, params param.DebugSignalPa
 
 // GetPhysicalMachineBlockDevices gets PhysicalMachineBlockDevices by uuid
 func (cli *ZSClient) GetPhysicalMachineBlockDevices(ctx context.Context) (*view.GetPhysicalMachineBlockDevicesView, error) {
-	var resp view.GetPhysicalMachineBlockDevicesView
-	if err := cli.GetWithRespKey(ctx, "v1/host/get-block-devices", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetPhysicalMachineBlockDevicesWithParams")
 }
 
 // AttachPolicyRouteRuleSetToL3 operates on PolicyRouteRuleSetToL3
@@ -6729,11 +6183,7 @@ func (cli *ZSClient) AttachPolicyRouteRuleSetToL3(ctx context.Context, ruleSetUu
 
 // GetCandidateNetworkBondings gets CandidateNetworkBondings by uuid
 func (cli *ZSClient) GetCandidateNetworkBondings(ctx context.Context) (*view.HostNetworkBondingInventoryView, error) {
-	var resp view.HostNetworkBondingInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/cluster/hosts-network-bondings", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateNetworkBondingsList")
 }
 
 // UpdateOAuthClient updates OAuthClient
@@ -6756,29 +6206,17 @@ func (cli *ZSClient) CreateVmInstanceFromVolume(ctx context.Context, params para
 
 // GetRolesForAccountGroup gets RolesForAccountGroup by uuid
 func (cli *ZSClient) GetRolesForAccountGroup(ctx context.Context, uuid string) (*view.GetRolesForAccountGroupView, error) {
-	var resp view.GetRolesForAccountGroupView
-	if err := cli.GetWithRespKey(ctx, "v1/account-groups", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetRolesForAccountGroupView](ctx, cli, "v1/account-groups/{id}/roles", uuid, "", nil)
 }
 
 // GetVpcVRouterDistributedRoutingEnabled gets VpcVRouterDistributedRoutingEnabled by uuid
 func (cli *ZSClient) GetVpcVRouterDistributedRoutingEnabled(ctx context.Context, uuid string) (*view.GetVpcVRouterDistributedRoutingEnabledView, error) {
-	var resp view.GetVpcVRouterDistributedRoutingEnabledView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVpcVRouterDistributedRoutingEnabledView](ctx, cli, "v1/vpc/virtual-routers/{id}/distributed-routing", uuid, "", nil)
 }
 
 // GetZWatchAlertHistogram gets ZWatchAlertHistogram by uuid
 func (cli *ZSClient) GetZWatchAlertHistogram(ctx context.Context) (*view.GetZWatchAlertHistogramView, error) {
-	var resp view.GetZWatchAlertHistogramView
-	if err := cli.GetWithRespKey(ctx, "v1/zwatch/alert-histories/histogram", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetZWatchAlertHistogramWithParams")
 }
 
 // SetImageBootMode operates on ImageBootMode
@@ -6802,7 +6240,10 @@ func (cli *ZSClient) DetachDataVolumeFromVm(ctx context.Context, uuid string, _ 
 
 // DetachAutoScalingTemplateFromGroup operates on AutoScalingTemplateFromGroup
 func (cli *ZSClient) DetachAutoScalingTemplateFromGroup(ctx context.Context, templateUuid string, groupUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/autoscaling/template", templateUuid, fmt.Sprintf("groups/%s", groupUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(templateUuid, groupUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/autoscaling/template", templateUuid, fmt.Sprintf("groups/%s", groupUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // CreateRootVolumeTemplateFromRootVolume creates RootVolumeTemplateFromRootVolume
@@ -6816,17 +6257,7 @@ func (cli *ZSClient) CreateRootVolumeTemplateFromRootVolume(ctx context.Context,
 
 // CreateRootVolumeTemplateFromRootVolumeAsync Async
 func (cli *ZSClient) CreateRootVolumeTemplateFromRootVolumeAsync(ctx context.Context, params param.CreateRootVolumeTemplateFromRootVolumeParam) (string, error) {
-
-	resource := "images/root-volume-templates/from/volumes/{rootVolumeUuid}"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return "", missingActionParams("SubmitCreateRootVolumeTemplateFromRootVolume")
 }
 
 // GetVmsCapabilities gets VmsCapabilities by uuid
@@ -6840,7 +6271,10 @@ func (cli *ZSClient) GetVmsCapabilities(ctx context.Context, params param.GetVms
 
 // RevokeMonitorTemplateFromMonitorGroup operates on RevokeMonitorTemplateFromMonitorGroup
 func (cli *ZSClient) RevokeMonitorTemplateFromMonitorGroup(ctx context.Context, templateUuid string, groupUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/zwatch/monitortemplates", templateUuid, fmt.Sprintf("monitorgroups/%s", groupUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(templateUuid, groupUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/zwatch/monitortemplates", templateUuid, fmt.Sprintf("monitorgroups/%s", groupUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // DeleteFirewallRule deletes FirewallRule
@@ -6861,20 +6295,12 @@ func (cli *ZSClient) ShareResource(ctx context.Context, params param.ShareResour
 
 // GetAccountQuotaUsage gets AccountQuotaUsage by uuid
 func (cli *ZSClient) GetAccountQuotaUsage(ctx context.Context, uuid string) (*view.GetAccountQuotaUsageView, error) {
-	var resp view.GetAccountQuotaUsageView
-	if err := cli.GetWithRespKey(ctx, "v1/accounts/quota", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetAccountQuotaUsageView](ctx, cli, "v1/accounts/quota/{id}/usages", uuid, "", nil)
 }
 
 // GetCandidateL3NetworksForServerGroup gets CandidateL3NetworksForServerGroup by uuid
 func (cli *ZSClient) GetCandidateL3NetworksForServerGroup(ctx context.Context) (*view.L3NetworkInventoryView, error) {
-	var resp view.L3NetworkInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/load-balancers/servergroups/candidate-l3network", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateL3NetworksForServerGroupList(ctx))
 }
 
 // CreateVmFromCdpBackup creates VmFromCdpBackup
@@ -6928,7 +6354,7 @@ func (cli *ZSClient) CreateDataVolumeTemplateFromVolumeBackup(ctx context.Contex
 
 // DetachDataVolumeFromHost operates on DataVolumeFromHost
 func (cli *ZSClient) DetachDataVolumeFromHost(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/volumes", uuid, string(deleteMode))
+	return missingTarget("DetachDataVolumeFromHostWithTargets")
 }
 
 // GetDebugSignal gets DebugSignal by uuid
@@ -6942,6 +6368,9 @@ func (cli *ZSClient) GetDebugSignal(ctx context.Context) (*view.GetDebugSignalVi
 
 // GetVmInstanceRecoveryPoints gets VmInstanceRecoveryPoints by uuid
 func (cli *ZSClient) GetVmInstanceRecoveryPoints(ctx context.Context, uuid string) (*view.GetVmInstanceRecoveryPointsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetVmInstanceRecoveryPointsView
 	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -7001,11 +6430,7 @@ func (cli *ZSClient) GetL3NetworkTypes(ctx context.Context) (*view.GetL3NetworkT
 
 // GetMemorySnapshotGroupReference gets MemorySnapshotGroupReference by uuid
 func (cli *ZSClient) GetMemorySnapshotGroupReference(ctx context.Context) (*view.VolumeSnapshotGroupInventoryView, error) {
-	var resp view.VolumeSnapshotGroupInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/memory-snapshots/group/reference", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetMemorySnapshotGroupReferenceList")
 }
 
 // CleanUpImageCacheOnPrimaryStorage operates on UpImageCacheOnPrimaryStorage
@@ -7030,36 +6455,22 @@ func (cli *ZSClient) AddKVMHostFromConfigFile(ctx context.Context) (*view.AddHos
 
 // AddKVMHostFromConfigFileAsync Async
 func (cli *ZSClient) AddKVMHostFromConfigFileAsync(ctx context.Context, params param.AddKVMHostFromConfigFileParam) (string, error) {
-
-	resource := "hosts/kvm/from-file"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/hosts/kvm/from-file", "", params, nil, true)
 }
 
 // GetVpcVRouterNetworkServiceState gets VpcVRouterNetworkServiceState by uuid
 func (cli *ZSClient) GetVpcVRouterNetworkServiceState(ctx context.Context, uuid string) (*view.GetVpcVRouterNetworkServiceStateView, error) {
-	var resp view.GetVpcVRouterNetworkServiceStateView
-	if err := cli.GetWithRespKey(ctx, "v1/vpc/virtual-routers", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVpcVRouterNetworkServiceStateWithParams")
 }
 
 // DetachNetworkServiceFromL3Network operates on NetworkServiceFromL3Network
 func (cli *ZSClient) DetachNetworkServiceFromL3Network(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/l3-networks", uuid, string(deleteMode))
+	return missingTarget("DetachNetworkServiceFromL3NetworkWithTargets")
 }
 
 // DeleteVmBootMode deletes VmBootMode
 func (cli *ZSClient) DeleteVmBootMode(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "bootmode", deleteModeQuery(deleteMode), nil)
 }
 
 // CreateDataVolumeFromVolumeBackup creates DataVolumeFromVolumeBackup
@@ -7073,11 +6484,7 @@ func (cli *ZSClient) CreateDataVolumeFromVolumeBackup(ctx context.Context, backu
 
 // GetCandidateVMForAttachingAffinityGroup gets CandidateVMForAttachingAffinityGroup by uuid
 func (cli *ZSClient) GetCandidateVMForAttachingAffinityGroup(ctx context.Context) (*view.VmInstanceInventoryView, error) {
-	var resp view.VmInstanceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/VM/attachingGroup", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCandidateVMForAttachingAffinityGroupList")
 }
 
 // AddActionToAlarm adds ActionToAlarm
@@ -7140,43 +6547,30 @@ func (cli *ZSClient) GetElaborations(ctx context.Context) (*view.GetElaborations
 
 // GetTrashOnPrimaryStorage gets TrashOnPrimaryStorage by uuid
 func (cli *ZSClient) GetTrashOnPrimaryStorage(ctx context.Context) (*view.InstallPathRecycleInventoryView, error) {
-	var resp view.InstallPathRecycleInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage/trash", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetTrashOnPrimaryStorageList")
 }
 
 // GetAccessPath gets AccessPath by uuid
 func (cli *ZSClient) GetAccessPath(ctx context.Context) (*view.GetAccessPathView, error) {
-	var resp view.GetAccessPathView
-	if err := cli.GetWithRespKey(ctx, "v1/block-volumes/access/path", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetAccessPathWithParams")
 }
 
 // GetCandidateVmNicsForLoadBalancer gets CandidateVmNicsForLoadBalancer by uuid
 func (cli *ZSClient) GetCandidateVmNicsForLoadBalancer(ctx context.Context, uuid string) (*view.VmNicInventoryView, error) {
-	var resp view.VmNicInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/load-balancers/listeners", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateVmNicsForLoadBalancerList(ctx, uuid))
 }
 
 // GetPrimaryStorageUsageReport gets PrimaryStorageUsageReport by uuid
 func (cli *ZSClient) GetPrimaryStorageUsageReport(ctx context.Context, uuid string) (*view.GetPrimaryStorageUsageReportView, error) {
-	var resp view.GetPrimaryStorageUsageReportView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetPrimaryStorageUsageReportView](ctx, cli, "v1/primary-storage/{id}/usage/report", uuid, "", nil)
 }
 
 // DetachBaremetalPxeServerFromCluster operates on BaremetalPxeServerFromCluster
 func (cli *ZSClient) DetachBaremetalPxeServerFromCluster(ctx context.Context, clusterUuid string, pxeServerUuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("pxeservers/%s", pxeServerUuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(clusterUuid, pxeServerUuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("pxeservers/%s", pxeServerUuid), deleteModeQuery(deleteMode), nil)
 }
 
 // RevertVolumeFromVolumeBackup operates on VolumeFromVolumeBackup
@@ -7221,11 +6615,7 @@ func (cli *ZSClient) AddResourceStackVmPortMonitor(ctx context.Context, params p
 
 // LocalStorageGetVolumeMigratableHosts operates on LocalStorageGetVolumeMigratableHosts
 func (cli *ZSClient) LocalStorageGetVolumeMigratableHosts(ctx context.Context, uuid string) (*view.HostInventoryView, error) {
-	var resp view.HostInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.LocalStorageGetVolumeMigratableHostsList(ctx, uuid))
 }
 
 // ChangeSNSApplicationEndpointState changes SNSApplicationEndpointState
@@ -7241,11 +6631,7 @@ func (cli *ZSClient) ChangeSNSApplicationEndpointState(ctx context.Context, uuid
 
 // GetVpcAttachedLoadBalancer gets VpcAttachedLoadBalancer by uuid
 func (cli *ZSClient) GetVpcAttachedLoadBalancer(ctx context.Context, uuid string, params param.GetVpcAttachedLoadBalancerParam) (*view.LoadBalancerInventoryView, error) {
-	resp := view.LoadBalancerInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-lb", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedLoadBalancerList(ctx, uuid, params))
 }
 
 // UpdateZStoneClusterConfig updates ZStoneClusterConfig
@@ -7261,11 +6647,7 @@ func (cli *ZSClient) UpdateZStoneClusterConfig(ctx context.Context, params param
 
 // GetVpcAttachedPortForwardingRules gets VpcAttachedPortForwardingRules by uuid
 func (cli *ZSClient) GetVpcAttachedPortForwardingRules(ctx context.Context, uuid string, params param.GetVpcAttachedPortForwardingRulesParam) (*view.PortForwardingRuleInventoryView, error) {
-	resp := view.PortForwardingRuleInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/vpc/virtual-routers/%s/attached-pf", uuid), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVpcAttachedPortForwardingRulesList(ctx, uuid, params))
 }
 
 // SetVpcVRouterNetworkServiceState operates on VpcVRouterNetworkServiceState
@@ -7309,34 +6691,22 @@ func (cli *ZSClient) AddDnsToVpcRouter(ctx context.Context, uuid string, params 
 
 // GetVmXml gets VmXml by uuid
 func (cli *ZSClient) GetVmXml(ctx context.Context, uuid string) (*view.GetVmXmlView, error) {
-	var resp view.GetVmXmlView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmXmlView](ctx, cli, "v1/vm-instances/{id}/xml", uuid, "", nil)
 }
 
 // GetVmInstanceFirstBootDevice gets VmInstanceFirstBootDevice by uuid
 func (cli *ZSClient) GetVmInstanceFirstBootDevice(ctx context.Context, uuid string) (*view.GetVmInstanceFirstBootDeviceView, error) {
-	var resp view.GetVmInstanceFirstBootDeviceView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVmInstanceFirstBootDeviceView](ctx, cli, "v1/vm-instances/{id}/first-boot-device", uuid, "", nil)
 }
 
 // SetServiceTypeOnHostNetworkInterface operates on ServiceTypeOnHostNetworkInterface
 func (cli *ZSClient) SetServiceTypeOnHostNetworkInterface(ctx context.Context, params param.SetServiceTypeOnHostNetworkInterfaceParam) (*view.HostNetworkInterfaceServiceRefInventoryView, error) {
-	resp := view.HostNetworkInterfaceServiceRefInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/hosts/nics/service-types"), "inventory", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.SetServiceTypeOnHostNetworkInterfaceList(ctx, params))
 }
 
 // DeleteIpAddress deletes IpAddress
 func (cli *ZSClient) DeleteIpAddress(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/l3-networks", uuid, string(deleteMode))
+	return missingTarget("DeleteIpAddressWithTargets")
 }
 
 // AttachRoleToAccountGroup operates on RoleToAccountGroup
@@ -7377,24 +6747,19 @@ func (cli *ZSClient) IsReadyToGo(ctx context.Context) (*view.IsReadyToGoView, er
 
 // GetHostIommuStatus gets HostIommuStatus by uuid
 func (cli *ZSClient) GetHostIommuStatus(ctx context.Context, uuid string) (*view.GetHostIommuStatusView, error) {
-	var resp view.GetHostIommuStatusView
-	if err := cli.GetWithRespKey(ctx, "v1/pci-device/hosts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetHostIommuStatusView](ctx, cli, "v1/pci-device/hosts/{id}/status", uuid, "", nil)
 }
 
 // GetBackupStorageCandidatesForImageMigration gets BackupStorageCandidatesForImageMigration by uuid
 func (cli *ZSClient) GetBackupStorageCandidatesForImageMigration(ctx context.Context, uuid string) (*view.BackupStorageInventoryView, error) {
-	var resp view.BackupStorageInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/backup-storage", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetBackupStorageCandidatesForImageMigrationList(ctx, uuid))
 }
 
 // DescribeVmInstanceRecoveryPoint operates on DescribeVmInstanceRecoveryPoint
 func (cli *ZSClient) DescribeVmInstanceRecoveryPoint(ctx context.Context, uuid string) (*view.DescribeVmInstanceRecoveryPointView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.DescribeVmInstanceRecoveryPointView
 	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -7415,11 +6780,7 @@ func (cli *ZSClient) GenerateSriovPciDevices(ctx context.Context, pciDeviceUuid 
 
 // GetPciDeviceCandidatesForAttachingVm gets PciDeviceCandidatesForAttachingVm by uuid
 func (cli *ZSClient) GetPciDeviceCandidatesForAttachingVm(ctx context.Context, uuid string) (*view.PciDeviceInventoryView, error) {
-	var resp view.PciDeviceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetPciDeviceCandidatesForAttachingVmList(ctx, uuid))
 }
 
 // DeleteVRouterOspfArea deletes VRouterOspfArea
@@ -7451,11 +6812,7 @@ func (cli *ZSClient) ChangeMonitorTriggerState(ctx context.Context, uuid string,
 
 // GetHostBlockDevices gets HostBlockDevices by uuid
 func (cli *ZSClient) GetHostBlockDevices(ctx context.Context, uuid string) (*view.GetHostBlockDevicesView, error) {
-	var resp view.GetHostBlockDevicesView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetHostBlockDevicesView](ctx, cli, "v1/hosts/{id}/get-block-devices", uuid, "", nil)
 }
 
 // GetTaskProgress returns the aggregate or ErrNotFound for an empty list.
@@ -7474,26 +6831,12 @@ func (cli *ZSClient) StartDataProtection(ctx context.Context, params param.Start
 
 // StartDataProtectionAsync Async
 func (cli *ZSClient) StartDataProtectionAsync(ctx context.Context, params param.StartDataProtectionParam) (string, error) {
-
-	resource := "start/data/protection/"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/start/data/protection/", "", params, nil, true)
 }
 
 // GetVipAvailablePort gets VipAvailablePort by uuid
 func (cli *ZSClient) GetVipAvailablePort(ctx context.Context, uuid string) (*view.GetVipAvailablePortView, error) {
-	var resp view.GetVipAvailablePortView
-	if err := cli.GetWithRespKey(ctx, "v1/vips", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetVipAvailablePortWithParams")
 }
 
 // ChangeActiveAlarmState changes ActiveAlarmState
@@ -7569,11 +6912,7 @@ func (cli *ZSClient) CreateVxlanPoolRemoteVtep(ctx context.Context, l2NetworkUui
 
 // GetNoTriggerSchedulerJobs gets NoTriggerSchedulerJobs by uuid
 func (cli *ZSClient) GetNoTriggerSchedulerJobs(ctx context.Context) (*view.SchedulerJobInventoryView, error) {
-	var resp view.SchedulerJobInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/scheduler/jobs/candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetNoTriggerSchedulerJobsList(ctx))
 }
 
 // ProtectVmInstanceRecoveryPoint operates on ProtectVmInstanceRecoveryPoint
@@ -7589,11 +6928,7 @@ func (cli *ZSClient) ProtectVmInstanceRecoveryPoint(ctx context.Context, vmInsta
 
 // GetResourceStackFromResource gets ResourceStackFromResource by uuid
 func (cli *ZSClient) GetResourceStackFromResource(ctx context.Context) (*view.GetResourceStackFromResourceView, error) {
-	var resp view.GetResourceStackFromResourceView
-	if err := cli.GetWithRespKey(ctx, "v1/cloudformation/resources/stack", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetResourceStackFromResourceWithParams")
 }
 
 // QueryPhysicalDriveSelfTestHistory queries PhysicalDriveSelfTestHistory list
@@ -7619,6 +6954,9 @@ func (cli *ZSClient) PagePhysicalDriveSelfTestHistory(ctx context.Context, param
 
 // GetClusterHostNetworkFacts gets ClusterHostNetworkFacts by uuid
 func (cli *ZSClient) GetClusterHostNetworkFacts(ctx context.Context, uuid string) (*view.GetClusterHostNetworkFactsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetClusterHostNetworkFactsView
 	if err := cli.GetWithRespKey(ctx, "v1/cluster/hosts-network-facts", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -7667,11 +7005,7 @@ func (cli *ZSClient) AddSchedulerJobGroupToSchedulerTrigger(ctx context.Context,
 
 // GetSharedBlockCandidate gets SharedBlockCandidate by uuid
 func (cli *ZSClient) GetSharedBlockCandidate(ctx context.Context) (*view.GetSharedBlockCandidateView, error) {
-	var resp view.GetSharedBlockCandidateView
-	if err := cli.GetWithRespKey(ctx, "v1/primary-storage/sharedblockgroup/sharedblock-candidates", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetSharedBlockCandidateWithParams")
 }
 
 // ReclaimSpaceFromImageStore operates on ReclaimSpaceFromImageStore
@@ -7696,17 +7030,7 @@ func (cli *ZSClient) UploadSoftwarePackage(ctx context.Context, params param.Upl
 
 // UploadSoftwarePackageAsync Async
 func (cli *ZSClient) UploadSoftwarePackageAsync(ctx context.Context, params param.UploadSoftwarePackageParam) (string, error) {
-
-	resource := "software-packages/upload"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/software-packages/upload", "", params, nil, true)
 }
 
 // GetAllEventMetadata gets AllEventMetadata by uuid
@@ -7720,11 +7044,7 @@ func (cli *ZSClient) GetAllEventMetadata(ctx context.Context) (*view.GetAllEvent
 
 // GetCandidateVmForAttachingIso gets CandidateVmForAttachingIso by uuid
 func (cli *ZSClient) GetCandidateVmForAttachingIso(ctx context.Context, uuid string) (*view.VmInstanceInventoryView, error) {
-	var resp view.VmInstanceInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/images/iso", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetCandidateVmForAttachingIsoList(ctx, uuid))
 }
 
 // DeleteBonding deletes Bonding
@@ -7765,6 +7085,9 @@ func (cli *ZSClient) UpdateTag(ctx context.Context, uuid string, params param.Up
 
 // GetUploadImageJobDetails gets UploadImageJobDetails by uuid
 func (cli *ZSClient) GetUploadImageJobDetails(ctx context.Context, uuid string) (*view.GetUploadImageJobDetailsView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetUploadImageJobDetailsView
 	if err := cli.GetWithRespKey(ctx, "v1/images/upload-job/details", uuid, "", nil, &resp); err != nil {
 		return nil, err
@@ -7774,7 +7097,10 @@ func (cli *ZSClient) GetUploadImageJobDetails(ctx context.Context, uuid string) 
 
 // DetachIscsiServerFromCluster operates on IscsiServerFromCluster
 func (cli *ZSClient) DetachIscsiServerFromCluster(ctx context.Context, clusterUuid string, uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("storage-devices/iscsi/servers/%s", uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(clusterUuid, uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/clusters", clusterUuid, fmt.Sprintf("storage-devices/iscsi/servers/%s", uuid), deleteModeQuery(deleteMode), nil)
 }
 
 // SetVolumeQos operates on VolumeQos
@@ -7799,11 +7125,7 @@ func (cli *ZSClient) CreateTemplatedVmInstanceFromVmInstance(ctx context.Context
 
 // GetVolumeCapabilities gets VolumeCapabilities by uuid
 func (cli *ZSClient) GetVolumeCapabilities(ctx context.Context, uuid string) (*view.GetVolumeCapabilitiesView, error) {
-	var resp view.GetVolumeCapabilitiesView
-	if err := cli.GetWithRespKey(ctx, "v1/volumes", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return readAction[view.GetVolumeCapabilitiesView](ctx, cli, "v1/volumes/{id}/capabilities", uuid, "", nil)
 }
 
 // AttachVRouterRouteTableToVRouter operates on VRouterRouteTableToVRouter
@@ -7835,7 +7157,10 @@ func (cli *ZSClient) AddMdevDeviceSpecToVmInstance(ctx context.Context, mdevSpec
 
 // DetachScsiLunFromVmInstance operates on ScsiLunFromVmInstance
 func (cli *ZSClient) DetachScsiLunFromVmInstance(ctx context.Context, vmInstanceUuid string, uuid string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, fmt.Sprintf("scsi-lun/%s", uuid), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(vmInstanceUuid, uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, fmt.Sprintf("scsi-lun/%s", uuid), deleteModeQuery(deleteMode), nil)
 }
 
 // EnableCdpTask operates on EnableCdpTask
@@ -7849,17 +7174,7 @@ func (cli *ZSClient) EnableCdpTask(ctx context.Context, uuid string, params para
 
 // EnableCdpTaskAsync Async
 func (cli *ZSClient) EnableCdpTaskAsync(ctx context.Context, params param.EnableCdpTaskParam) (string, error) {
-
-	resource := "cdp-task/enable/{uuid}"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return "", missingActionParams("SubmitEnableCdpTask")
 }
 
 // RegisterLicenseRequestedApplication operates on LicenseRequestedApplication
@@ -7882,7 +7197,7 @@ func (cli *ZSClient) SetVmInstanceHaLevel(ctx context.Context, uuid string, para
 
 // RemoveVRouterNetworksFromFlowMeter removes VRouterNetworksFromFlowMeter
 func (cli *ZSClient) RemoveVRouterNetworksFromFlowMeter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/flowmeters/networks", uuid, string(deleteMode))
+	return missingTarget("RemoveVRouterNetworksFromFlowMeter")
 }
 
 // GetIPCapacity rejects mixed dimensions and incomplete or unrelated replies.

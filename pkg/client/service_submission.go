@@ -108,6 +108,9 @@ func (cli *ZSClient) SubmitDeleteEip(ctx context.Context, uuid string) (string, 
 }
 
 func (cli *ZSClient) SubmitAttachEip(ctx context.Context, eip, nic string, params param.AttachEipParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(eip, nic); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/eips/"+eip+"/vm-instances/nics/"+nic, params)
 }
 
@@ -124,6 +127,9 @@ func (cli *ZSClient) SubmitDeletePortForwardingRule(ctx context.Context, rule st
 }
 
 func (cli *ZSClient) SubmitAttachPortForwardingRule(ctx context.Context, rule, nic string, params param.AttachPortForwardingRuleParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(rule, nic); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/port-forwarding/"+rule+"/vm-instances/nics/"+nic, params)
 }
 
@@ -136,10 +142,20 @@ func (cli *ZSClient) submitNetworkServicePost(ctx context.Context, resource stri
 }
 
 func (cli *ZSClient) submitNetworkServiceUpdate(ctx context.Context, resource, uuid string, params any) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	return networkServiceReceipt(cli.httpPut(ctx, cli.getPutURL(resource, uuid, "actions"), jsonMarshal(params), true))
 }
 
 func (cli *ZSClient) submitNetworkServiceDelete(ctx context.Context, resource, uuid, spec string, query url.Values) (string, jsonutils.JSONObject, error) {
+	if resource == "v1/security-groups/rules" {
+		if err := checkIDs(query.Get("ruleUuids")); err != nil {
+			return "", nil, err
+		}
+	} else if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	return networkServiceReceipt(cli.httpDelete(ctx, cli.getDeleteURL(resource, uuid, spec, query.Encode()), true))
 }
 
