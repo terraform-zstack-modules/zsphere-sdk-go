@@ -62,6 +62,9 @@ func (cli *ZSClient) PageSecurityGroupRule(ctx context.Context, params *param.Qu
 }
 // DeleteSecurityGroupRule deletes SecurityGroupRule
 func (cli *ZSClient) DeleteSecurityGroupRule(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
 	query := url.Values{"ruleUuids": {uuid}}
 	return cli.DeleteWithSpec(ctx, "v1/security-groups/rules", "", "", query.Encode(), nil)
 }

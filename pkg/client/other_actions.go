@@ -5,6 +5,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"net/url"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -146,11 +147,19 @@ func (cli *ZSClient) CreateVmFromVmBackup(ctx context.Context, groupUuid string,
 
 // GetImageQga gets ImageQga by uuid
 func (cli *ZSClient) GetImageQga(ctx context.Context, uuid string) (*view.GetImageQgaView, error) {
-	var resp view.GetImageQgaView
-	if err := cli.GetWithRespKey(ctx, "v1/images", uuid, "", nil, &resp); err != nil {
+	if err := checkIDs(uuid); err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	var result view.GetImageQgaView
+	_, _, event, err := cli.httpGet(ctx, cli.getGetURL("v1/images", uuid, "qga"), false)
+	if err != nil {
+		return nil, err
+	}
+	var field *bool
+	if decodeEvent(event, "enable", &field) != nil || field == nil || decodeEvent(event, "", &result) != nil {
+		return nil, ErrUnconfirmed
+	}
+	return &result, nil
 }
 
 // GetInterdependentL3NetworksBackupStorages gets InterdependentL3NetworksBackupStorages by uuid
@@ -746,15 +755,16 @@ func (cli *ZSClient) RemoveServerGroupFromLoadBalancerListener(ctx context.Conte
 	return cli.Delete(ctx, "v1/load-balancers/listeners", uuid, string(deleteMode))
 }
 
-// SetVmNicSecurityGroup operates on VmNicSecurityGroup
+// Deprecated: Use SetVmNicSecurityGroups for the complete result.
 func (cli *ZSClient) SetVmNicSecurityGroup(ctx context.Context, vmNicUuid string, params param.SetVmNicSecurityGroupParam) (*view.VmNicSecurityGroupRefInventoryView, error) {
-	resp := view.VmNicSecurityGroupRefInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/security-groups/nics", vmNicUuid, "actions", "inventory", map[string]interface{}{
-		"setVmNicSecurityGroup": params.Params,
-	}, &resp); err != nil {
+	refs, err := cli.SetVmNicSecurityGroups(ctx, vmNicUuid, params)
+	if err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	if len(refs) != 1 {
+		return nil, fmt.Errorf("unexpected membership count after write: %w", ErrUnconfirmed)
+	}
+	return &refs[0], nil
 }
 
 // AddSharedBlockToSharedBlockGroup adds SharedBlockToSharedBlockGroup
@@ -1059,6 +1069,9 @@ func (cli *ZSClient) CreateDataVolumeFromVolumeSnapshot(ctx context.Context, vol
 
 // DetachIsoFromVmInstance ejects the VM's single mounted ISO.
 func (cli *ZSClient) DetachIsoFromVmInstance(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
 	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "iso", "", nil)
 }
 
@@ -1805,13 +1818,9 @@ func (cli *ZSClient) CreateVolumesSnapshot(ctx context.Context, params param.Cre
 	return &resp, nil
 }
 
-// GetIpAddressCapacity gets IpAddressCapacity by uuid
+// Deprecated: Use GetIPCapacity with an explicit scope.
 func (cli *ZSClient) GetIpAddressCapacity(ctx context.Context) (*view.GetIpAddressCapacityView, error) {
-	var resp view.GetIpAddressCapacityView
-	if err := cli.GetWithRespKey(ctx, "v1/ip-capacity", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, fmt.Errorf("explicit capacity scope required: use GetIPCapacity")
 }
 
 // ChangeHostPassword changes HostPassword
@@ -2182,11 +2191,19 @@ func (cli *ZSClient) UpdateL2NetworkVirtualNetworkId(ctx context.Context, uuid s
 
 // GetVmGuestToolsInfo gets VmGuestToolsInfo by uuid
 func (cli *ZSClient) GetVmGuestToolsInfo(ctx context.Context, uuid string) (*view.GetVmGuestToolsInfoView, error) {
-	var resp view.GetVmGuestToolsInfoView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
+	if err := checkIDs(uuid); err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	var result view.GetVmGuestToolsInfoView
+	_, _, event, err := cli.httpGet(ctx, cli.getGetURL("v1/vm-instances", uuid, "guest-tools-infos"), false)
+	if err != nil {
+		return nil, err
+	}
+	var field *string
+	if decodeEvent(event, "status", &field) != nil || field == nil || decodeEvent(event, "", &result) != nil {
+		return nil, ErrUnconfirmed
+	}
+	return &result, nil
 }
 
 // ValidateDiskOfferingUserConfig operates on DiskOfferingUserConfig
@@ -2849,11 +2866,7 @@ func (cli *ZSClient) ListVmsFromSchedulingState(ctx context.Context, params para
 
 // CreateRootVolumeTemplateFromVolumeSnapshot creates RootVolumeTemplateFromVolumeSnapshot
 func (cli *ZSClient) CreateRootVolumeTemplateFromVolumeSnapshot(ctx context.Context, snapshotUuid string, params param.CreateRootVolumeTemplateFromVolumeSnapshotParam) (*view.ImageInventoryView, error) {
-	resp := view.ImageInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/images/root-volume-templates/from/volume-snapshots/%s", snapshotUuid), "", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return cli.snapshotImage(ctx, "root", snapshotUuid, params)
 }
 
 // GetCandidateMiniHosts gets CandidateMiniHosts by uuid
@@ -4538,11 +4551,19 @@ func (cli *ZSClient) UndoSnapshotCreation(ctx context.Context, uuid string, para
 
 // GetVmQga gets VmQga by uuid
 func (cli *ZSClient) GetVmQga(ctx context.Context, uuid string) (*view.GetVmQgaView, error) {
-	var resp view.GetVmQgaView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
+	if err := checkIDs(uuid); err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	var result view.GetVmQgaView
+	_, _, event, err := cli.httpGet(ctx, cli.getGetURL("v1/vm-instances", uuid, "qga"), false)
+	if err != nil {
+		return nil, err
+	}
+	var field *bool
+	if decodeEvent(event, "enable", &field) != nil || field == nil || decodeEvent(event, "", &result) != nil {
+		return nil, ErrUnconfirmed
+	}
+	return &result, nil
 }
 
 // CreateVmFromVolumeBackup creates VmFromVolumeBackup
@@ -6547,11 +6568,7 @@ func (cli *ZSClient) EnableCbtTask(ctx context.Context, uuid string, params para
 
 // CreateDataVolumeTemplateFromVolumeSnapshot creates DataVolumeTemplateFromVolumeSnapshot
 func (cli *ZSClient) CreateDataVolumeTemplateFromVolumeSnapshot(ctx context.Context, snapshotUuid string, params param.CreateDataVolumeTemplateFromVolumeSnapshotParam) (*view.ImageInventoryView, error) {
-	resp := view.ImageInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/images/data-volume-templates/from/volume-snapshots/%s", snapshotUuid), "", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return cli.snapshotImage(ctx, "data", snapshotUuid, params)
 }
 
 // DetachRoleFromAccount operates on RoleFromAccount
@@ -6763,6 +6780,9 @@ func (cli *ZSClient) SetImageBootMode(ctx context.Context, uuid string, params p
 
 // DetachDataVolumeFromVm detaches a volume. DeleteMode is retained for source compatibility.
 func (cli *ZSClient) DetachDataVolumeFromVm(ctx context.Context, uuid string, _ param.DeleteMode) error {
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
 	return cli.DeleteWithSpec(ctx, "v1/volumes", uuid, "vm-instances", "", nil)
 }
 
@@ -7852,3 +7872,100 @@ func (cli *ZSClient) RemoveVRouterNetworksFromFlowMeter(ctx context.Context, uui
 	return cli.Delete(ctx, "v1/flowmeters/networks", uuid, string(deleteMode))
 }
 
+// GetIPCapacity rejects mixed dimensions and incomplete or unrelated replies.
+func (c *ZSClient) GetIPCapacity(ctx context.Context, s param.IPCapacityScope) (*view.IPCapacity, error) {
+	q := url.Values{}
+	kind := ""
+	wanted := map[string]bool{}
+	for _, dim := range []struct {
+		key, kind string
+		ids       []string
+	}{
+		{"ipRangeUuids", "IpRangeVO", s.IPRangeUUIDs}, {"l3NetworkUuids", "L3NetworkVO", s.L3NetworkUUIDs}, {"zoneUuids", "ZoneVO", s.ZoneUUIDs},
+	} {
+		if len(dim.ids) == 0 {
+			continue
+		}
+		if kind != "" || s.All {
+			return nil, fmt.Errorf("mixed capacity scopes")
+		}
+		kind = dim.kind
+		for _, id := range dim.ids {
+			if checkIDs(id) != nil || wanted[id] {
+				return nil, fmt.Errorf("invalid capacity identifier")
+			}
+			wanted[id] = true
+			q.Add(dim.key, id)
+		}
+	}
+	if s.All {
+		q.Set("all", "true")
+		kind = "ZoneVO"
+	}
+	if kind == "" {
+		return nil, fmt.Errorf("missing capacity scope")
+	}
+	_, event, err := c.httpList(ctx, c.getListURL("v1/ip-capacity", q))
+	if err != nil {
+		return nil, err
+	}
+	var result view.IPCapacity
+	if decodeEvent(event, "", &result) != nil || result.ResourceType != kind || result.CapacityData == nil || result.TotalCapacity == nil || result.AvailableCapacity == nil {
+		return nil, ErrUnconfirmed
+	}
+	seen := map[string]bool{}
+	for _, row := range result.CapacityData {
+		id := row.ResourceUUID
+		if checkIDs(id) != nil || seen[id] || (!s.All && !wanted[id]) || row.TotalCapacity == nil || row.AvailableCapacity == nil {
+			return nil, ErrUnconfirmed
+		}
+		seen[id] = true
+	}
+	if len(seen) != len(wanted) && !s.All {
+		return nil, ErrUnconfirmed
+	}
+	return &result, nil
+}
+
+// SetVmNicSecurityGroups replaces the desired membership set, not just one association.
+// An explicit empty slice requests removal. A nil slice is rejected.
+func (c *ZSClient) SetVmNicSecurityGroups(ctx context.Context, nic string, p param.SetVmNicSecurityGroupParam) ([]view.VmNicSecurityGroupRefInventoryView, error) {
+	var refs []view.VmNicSecurityGroupRefInventoryView
+	_,event,err:=c.writeMembership(ctx,nic,p,false)
+	if err == nil {
+		err = decodeEvent(event, "inventory", &refs)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if refs == nil {
+		return nil, ErrUnconfirmed
+	}
+	groups := map[string]bool{}
+	priorities := map[int]bool{}
+	for _, r := range refs {
+		if r.VmNicUuid != nic || checkIDs(r.SecurityGroupUuid) != nil || r.Priority < 1 || r.Priority > len(refs) || groups[r.SecurityGroupUuid] || priorities[r.Priority] {
+			return nil, ErrUnconfirmed
+		}
+		groups[r.SecurityGroupUuid] = true
+		priorities[r.Priority] = true
+	}
+	return refs, nil
+}
+
+func validateMembership(nic string, p param.SetVmNicSecurityGroupParam) error {
+	refs := p.Params.Refs
+	if checkIDs(nic) != nil || refs == nil {
+		return fmt.Errorf("missing NIC or desired memberships")
+	}
+	groups := map[string]bool{}
+	priorities := map[int]bool{}
+	for _, r := range refs {
+		if checkIDs(r.SecurityGroupUuid) != nil || groups[r.SecurityGroupUuid] || priorities[r.Priority] || r.Priority < 1 || r.Priority > len(refs) {
+			return fmt.Errorf("invalid group or priority")
+		}
+		groups[r.SecurityGroupUuid] = true
+		priorities[r.Priority] = true
+	}
+	return nil
+}

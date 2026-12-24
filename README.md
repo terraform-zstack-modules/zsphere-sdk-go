@@ -96,19 +96,20 @@ This SDK provides Go bindings for all major ZSphere API operations, including bu
 - System management operations
 
 
+### Management API compatibility
+
+See [ZSVirt contracts and migration](docs/compatibility/zsvirt/README.md) for scoped capacity reads, security group replacement, trusted polling, and job recovery. The changes described there are pending release.
+
 ### Testing
 
-To run tests and generate an HTML report:
+Run these from the module root with Go 1.22 or later. The client and unit tests use local fixtures.
 
-**Windows (PowerShell):**
-```powershell
-./scripts/run_tests_with_report.ps1
+```sh
+GOWORK=off go vet -mod=readonly ./pkg/client ./pkg/unit_test
+GOWORK=off go test -mod=readonly -race -count=1 ./pkg/client ./pkg/unit_test
 ```
 
-**Linux (Bash):**
-```bash
-./scripts/run_tests_with_report.sh
-```
+The `pkg/integration_test` and `pkg/real_test` suites require a separately authorized site. Avoid a recursive test run when working offline.
 
 ### Contributing
 

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/kataras/golog"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/errors"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -39,9 +38,6 @@ func (cli *ZSClient) Login(ctx context.Context) (*view.SessionInventoryView, err
 	}
 
 	if err != nil {
-		if cli.apiTransport == nil {
-			golog.Errorf("ZSClient.Login error:%v", err)
-		}
 		return nil, err
 	}
 
@@ -68,10 +64,6 @@ func (cli *ZSClient) logInByAccountUser(ctx context.Context) (*view.SessionInven
 	sessionView := view.SessionInventoryView{}
 	err := cli.Put(ctx, "v1/accounts/users/login", "", params, &sessionView)
 	if err != nil {
-		if cli.apiTransport == nil {
-			golog.Errorf("ZSClient.logInByAccountUser Account[%s] User[%s] error:%v",
-				cli.accountName, cli.accountUserName, err)
-		}
 		return nil, err
 	}
 
@@ -96,9 +88,6 @@ func (cli *ZSClient) logInByAccount(ctx context.Context) (*view.SessionInventory
 	sessionView := view.SessionInventoryView{}
 	err := cli.Put(ctx, "v1/accounts/login", "", params, &sessionView)
 	if err != nil {
-		if cli.apiTransport == nil {
-			golog.Errorf("ZSClient.logInByAccount Account[%s] error:%v", cli.accountName, err)
-		}
 		return nil, err
 	}
 
@@ -121,15 +110,9 @@ func (cli *ZSClient) ValidateSessionId(ctx context.Context, sessionId string) (m
 	validSession := make(map[string]bool)
 	err := cli.GetWithSpec(ctx, "v1/accounts/sessions", sessionId, "valid", "", nil, &validSession)
 	if err != nil {
-		if cli.apiTransport == nil {
-			golog.Errorf("ZSClient.ValidateSession sessionId[%s] error:%v", sessionId, err)
-		}
 		return nil, err
 	}
 
-	if cli.apiTransport == nil {
-		golog.Debugf("ZSClient.ValidateSession sessionId[%s]:%v", sessionId, validSession)
-	}
 	return validSession, nil
 }
 
@@ -144,9 +127,6 @@ func (cli *ZSClient) Logout(ctx context.Context) error {
 
 	err := cli.Delete(ctx, "v1/accounts/sessions", cli.sessionId, "")
 	if err != nil {
-		if cli.apiTransport == nil {
-			golog.Errorf("ZSClient.Logout sessionId[%s] error:%v", cli.sessionId, err)
-		}
 		return err
 	}
 

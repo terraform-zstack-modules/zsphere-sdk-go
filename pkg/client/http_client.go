@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kataras/golog"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/errors"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/util/httputils"
@@ -46,6 +45,8 @@ type ZSHttpClient struct {
 
 	httpClient        *http.Client
 	accessKeyTimeZone *time.Location
+	managementZone    *time.Location
+	receiptOrigins    []string
 }
 
 func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
@@ -53,18 +54,24 @@ func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
 	httpClient := httputils.GetAdaptiveTimeoutClient()
 	httputils.SetClientProxyFunc(httpClient, config.proxyFunc)
 	ts, _ := httpClient.Transport.(*http.Transport)
-	var origin *url.URL
+	origin, _ := url.Parse((&ZSHttpClient{ZSConfig: config}).getRequestURL(""))
 	if config.apiTransport != nil {
-		origin, _ = url.Parse((&ZSHttpClient{ZSConfig: config}).getRequestURL(""))
 		ts = config.apiTransport
-		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	if strings.EqualFold(config.apiScheme, "https") {
+		ts = ts.Clone()
+		if ts.TLSClientConfig != nil {
+			ts.TLSClientConfig.InsecureSkipVerify = false
+			ts.TLSClientConfig.ServerName = ""
+		}
 	}
 	httpClient.Transport = httputils.GetCheckTransport(ts,
 		func(req *http.Request) (func(resp *http.Response), error) {
-			if config.apiTransport != nil {
-				if origin == nil || req.URL.Scheme != origin.Scheme || req.URL.Host != origin.Host {
-					return nil, errors.Errorf("management request changed origin")
-				}
+			// The legacy WebLogin endpoint has its own fixed port on the same host.
+			webLogin := config.apiTransport == nil && config.apiScheme == "" && req.Method == http.MethodPost && req.URL.String() == fmt.Sprintf("http://%s:%d/graphql", config.hostname, WebZStackPort)
+			if origin == nil || req.URL.User != nil || (!webLogin && (req.URL.Scheme != origin.Scheme || req.URL.Host != origin.Host)) {
+				return nil, errors.Errorf("management request changed origin")
 			}
 			if !config.readOnly {
 				return nil, nil
@@ -92,6 +99,7 @@ func NewZSHttpClient(config *ZSConfig) *ZSHttpClient {
 		ZSConfig:          config,
 		httpClient:        httpClient,
 		accessKeyTimeZone: config.accessKeyTimeZone,
+		managementZone:    config.managementZone, receiptOrigins: config.receiptOrigins,
 	}
 }
 
@@ -161,7 +169,7 @@ func (cli *ZSHttpClient) ListWithRespKey(ctx context.Context, resource, response
 		return errors.Errorf("empty management query response")
 	}
 	if len(responseKey) == 0 {
-		return resp.Unmarshal(retVal)
+		return decodeSDKValue(resp, "", retVal)
 	}
 
 	if len(params.Get("replyWithCount")) > 0 {
@@ -173,26 +181,12 @@ func (cli *ZSHttpClient) ListWithRespKey(ctx context.Context, resource, response
 		params.Set(responseKeyTotal, total)
 	}
 
-	return resp.Unmarshal(retVal, responseKey)
+	return decodeSDKValue(resp, responseKey, retVal)
 }
 
 func (cli *ZSHttpClient) httpList(ctx context.Context, urlStr string) (http.Header, jsonutils.JSONObject, error) {
-	header, err := cli.getHeader(urlStr, http.MethodGet)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	respHeader, resp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.GET, urlStr, header, nil, cli.debug)
-	if err != nil {
-		if e, ok := err.(*httputils.JSONClientError); ok {
-			if strings.Contains(e.Details, "wrong accessKey signature") || strings.Contains(e.Details, "access key id") {
-				return nil, nil, errors.Wrapf(errors.ErrInvalidAccessKey, "%s", err.Error())
-			}
-		}
-		return nil, nil, errors.Wrapf(err, "%s %s", http.MethodGet, urlStr)
-	}
-
-	return respHeader, resp, nil
+	_, h, resp, err := cli.exchange(ctx, http.MethodGet, urlStr, nil)
+	return h, resp, err
 }
 
 func (cli *ZSHttpClient) getListURL(resource string, params url.Values) string {
@@ -258,53 +252,32 @@ func (cli *ZSHttpClient) GetWithSpec(ctx context.Context, resource, resourceId, 
 	}
 
 	if len(responseKey) == 0 {
-		return resp.Unmarshal(retVal)
+		return decodeSDKValue(resp, "", retVal)
 	}
 
-	return resp.Unmarshal(retVal, responseKey)
+	return decodeSDKValue(resp, responseKey, retVal)
 }
 
 func (cli *ZSHttpClient) httpGet(ctx context.Context, urlStr string, async bool) (string, http.Header, jsonutils.JSONObject, error) {
-	header := http.Header{}
-
-	var respHeader http.Header
-	var resp jsonutils.JSONObject
-	startTime := time.Now()
-	for time.Since(startTime) < 5*time.Minute {
-		header, err := cli.getHeader(urlStr, http.MethodGet)
-		if err != nil {
-			return "", nil, nil, err
-		}
-
-		httpRespHeader, httpResp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.GET, urlStr, header, nil, cli.debug)
-		if err != nil {
-			if strings.Contains(err.Error(), "exceeded while awaiting headers") {
-				if err := waitForRetry(ctx, 5*time.Second); err != nil {
-					return "", nil, nil, err
-				}
-				continue
-			}
-			return "", nil, nil, errors.Wrapf(err, "%s %s", http.MethodGet, urlStr)
-		}
-
-		respHeader = httpRespHeader
-		resp = httpResp
-		break
-	}
-
-	var location string
-	if resp == nil {
-		resp = jsonutils.NewDict()
+	_, h, resp, err := cli.exchange(ctx, http.MethodGet, urlStr, nil)
+	if err != nil {
+		return "", nil, nil, err
 	}
 	if resp.Contains(responseKeyLocation) {
-		location, _ = resp.GetString(responseKeyLocation)
-		if !async {
-			resultHeader, result, err := cli.httpWait(ctx, header, http.MethodGet, urlStr, jsonutils.NewDict(), location)
-			return location, resultHeader, result, err
+		location, err := resp.GetString(responseKeyLocation)
+		if err != nil {
+			return "", nil, nil, ErrUnconfirmed
 		}
+		if _, err := cli.jobID(location); err != nil {
+			return "", nil, nil, err
+		}
+		if async {
+			return location, h, resp, nil
+		}
+		h, result, err := cli.waitJob(ctx, location)
+		return location, h, result, err
 	}
-
-	return location, respHeader, resp, nil
+	return "", h, resp, nil
 }
 
 func (cli *ZSHttpClient) getGetURL(resource, resourceId, spec string) string {
@@ -323,6 +296,11 @@ func (cli *ZSHttpClient) PostWithRespKey(ctx context.Context, resource, response
 }
 
 func (cli *ZSHttpClient) PostWithAsync(ctx context.Context, resource, responseKey string, params interface{}, retVal interface{}, async bool) (string, error) {
+	if p, ok := params.(param.CreateVmInstanceParam); ok && resource == "v1/vm-instances" {
+		if err := validateDisks(p.Params); err != nil {
+			return "", err
+		}
+	}
 	urlStr := cli.getPostURL(resource)
 	location, _, resp, err := cli.httpPost(ctx, urlStr, jsonMarshal(params), async)
 	if err != nil {
@@ -334,36 +312,14 @@ func (cli *ZSHttpClient) PostWithAsync(ctx context.Context, resource, responseKe
 	}
 
 	if len(responseKey) == 0 {
-		return location, resp.Unmarshal(retVal)
+		return location, decodeSDKValue(resp, "", retVal)
 	}
 
-	return location, resp.Unmarshal(retVal, responseKey)
+	return location, decodeSDKValue(resp, responseKey, retVal)
 }
 
 func (cli *ZSHttpClient) httpPost(ctx context.Context, urlStr string, params jsonutils.JSONObject, async bool) (string, http.Header, jsonutils.JSONObject, error) {
-	header, err := cli.getHeader(urlStr, http.MethodPost)
-	if err != nil {
-		return "", nil, nil, err
-	}
-
-	respHeader, resp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.POST, urlStr, header, params, cli.debug)
-	if err != nil {
-		return "", nil, nil, errors.Wrapf(err, "%s %s %s", http.MethodPost, urlStr, params.String())
-	}
-
-	var location string
-	if resp == nil {
-		resp = jsonutils.NewDict()
-	}
-	if resp.Contains(responseKeyLocation) {
-		location, _ = resp.GetString(responseKeyLocation)
-		if !async {
-			resultHeader, result, err := cli.httpWait(ctx, header, http.MethodPost, urlStr, params, location)
-			return location, resultHeader, result, err
-		}
-	}
-
-	return location, respHeader, resp, nil
+	return cli.writeRequest(ctx, http.MethodPost, urlStr, params, async)
 }
 
 func (cli *ZSHttpClient) getPostURL(resource string) string {
@@ -397,39 +353,14 @@ func (cli *ZSHttpClient) PutWithAsync(ctx context.Context, resource, resourceId,
 	}
 
 	if len(responseKey) == 0 {
-		if cli.apiTransport == nil {
-			fmt.Println(resp.String())
-		}
-		return location, resp.Unmarshal(retVal)
+		return location, decodeSDKValue(resp, "", retVal)
 	}
 
-	return location, resp.Unmarshal(retVal, responseKey)
+	return location, decodeSDKValue(resp, responseKey, retVal)
 }
 
 func (cli *ZSHttpClient) httpPut(ctx context.Context, urlStr string, params jsonutils.JSONObject, async bool) (string, http.Header, jsonutils.JSONObject, error) {
-	header, err := cli.getHeader(urlStr, http.MethodPut)
-	if err != nil {
-		return "", nil, nil, err
-	}
-
-	respHeader, resp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.PUT, urlStr, header, params, cli.debug)
-	if err != nil {
-		return "", nil, nil, errors.Wrapf(err, "%s %s %s", http.MethodPut, urlStr, params.String())
-	}
-
-	var location string
-	if resp == nil {
-		resp = jsonutils.NewDict()
-	}
-	if resp.Contains(responseKeyLocation) {
-		location, _ = resp.GetString(responseKeyLocation)
-		if !async {
-			resultHeader, result, err := cli.httpWait(ctx, header, http.MethodPut, urlStr, params, location)
-			return location, resultHeader, result, err
-		}
-	}
-
-	return location, respHeader, resp, nil
+	return cli.writeRequest(ctx, http.MethodPut, urlStr, params, async)
 }
 
 func (cli *ZSHttpClient) getPutURL(resource, resourceId, spec string) string {
@@ -458,33 +389,11 @@ func (cli *ZSHttpClient) DeleteWithAsync(ctx context.Context, resource, resource
 		return location, nil
 	}
 
-	return location, resp.Unmarshal(retVal, responseKeyInventory)
+	return location, decodeSDKValue(resp, responseKeyInventory, retVal)
 }
 
 func (cli *ZSHttpClient) httpDelete(ctx context.Context, urlStr string, async bool) (string, http.Header, jsonutils.JSONObject, error) {
-	header, err := cli.getHeader(urlStr, http.MethodDelete)
-	if err != nil {
-		return "", nil, nil, err
-	}
-
-	respHeader, resp, err := httputils.JSONRequest(cli.httpClient, ctx, httputils.DELETE, urlStr, header, nil, cli.debug)
-	if err != nil {
-		return "", nil, nil, errors.Wrapf(err, "%s %s", http.MethodDelete, urlStr)
-	}
-
-	var location string
-	if resp == nil {
-		resp = jsonutils.NewDict()
-	}
-	if resp.Contains(responseKeyLocation) {
-		location, _ = resp.GetString(responseKeyLocation)
-		if !async {
-			resultHeader, result, err := cli.httpWait(ctx, header, http.MethodDelete, urlStr, jsonutils.NewDict(), location)
-			return location, resultHeader, result, err
-		}
-	}
-
-	return location, respHeader, resp, nil
+	return cli.writeRequest(ctx, http.MethodDelete, urlStr, nil, async)
 }
 
 func (cli *ZSHttpClient) getDeleteURL(resource, resourceId, spec, paramsStr string) string {
@@ -612,6 +521,9 @@ func (cli *ZSHttpClient) getAccessKeyHeader(url, method string) (http.Header, er
 }
 
 func (cli *ZSHttpClient) accessKeyDate(now time.Time) string {
+	if cli.managementZone != nil {
+		return now.In(cli.managementZone).Format(time.RFC1123Z)
+	}
 	if cli.accessKeyTimeZone == nil {
 		return formatDateForZStack(now.Local())
 	}
@@ -622,134 +534,11 @@ func (cli *ZSHttpClient) accessKeyDate(now time.Time) string {
 }
 
 func (cli *ZSHttpClient) Wait(ctx context.Context, location, responseKey string, retVal interface{}) error {
-	header, err := cli.getHeader(location, http.MethodGet)
-	if err != nil {
+	_, result, err := cli.waitJob(ctx, location)
+	if err != nil || retVal == nil {
 		return err
 	}
-	_, result, err := cli.httpWait(ctx, header, "", "", jsonutils.NewDict(), location)
-	if err != nil {
-		return err
-	}
-
-	if result == nil {
-		return nil
-	}
-
-	if len(responseKey) == 0 {
-		return result.Unmarshal(retVal)
-	}
-
-	return result.Unmarshal(retVal, responseKey)
-}
-
-func (cli *ZSHttpClient) httpWait(ctx context.Context, header http.Header, action string, requestURL string, params jsonutils.JSONObject, location string) (http.Header, jsonutils.JSONObject, error) {
-
-	configHost := fmt.Sprintf("%s:%d", cli.hostname, cli.port)
-	if cli.apiTransport != nil {
-		callback, err := url.Parse(location)
-		if err != nil || callback.User != nil {
-			return nil, nil, errors.Errorf("invalid management callback address")
-		}
-		origin, _ := url.Parse(cli.getRequestURL(""))
-		apiJobs := "/" + strings.Trim(cli.contextPath, "/") + "/v1/api-jobs/"
-		if origin == nil {
-			return nil, nil, errors.Errorf("invalid management origin")
-		}
-		if !strings.HasPrefix(callback.Path, apiJobs) && (callback.Scheme != origin.Scheme || callback.Host != origin.Host) {
-			return nil, nil, errors.Errorf("management callback changed origin")
-		}
-		callback.Scheme, callback.Host = origin.Scheme, origin.Host
-		location = callback.String()
-	} else if !strings.Contains(location, configHost) {
-		splitRegex := "/zstack/v1/api-jobs"
-		parts := strings.Split(location, splitRegex)
-		if len(parts) > 1 {
-			location = fmt.Sprintf("http://%s%s%s", configHost, splitRegex, parts[1])
-			golog.Debugf("Replaced callback URL from %s to %s", location, location)
-		}
-	}
-
-	resign := cli.authType == AuthTypeAccessKey && cli.accessKeyTimeZone != nil
-	if resign && cli.apiTransport == nil {
-		callback, err := url.Parse(location)
-		origin, _ := url.Parse(cli.getRequestURL(""))
-		if err != nil || origin == nil || callback.User != nil || callback.Scheme != origin.Scheme || callback.Host != origin.Host {
-			return nil, nil, errors.Errorf("management callback changed origin")
-		}
-	}
-	return retryCallback(ctx, func() (http.Header, jsonutils.JSONObject, error) {
-		requestHeader := header
-		if resign {
-			signed, err := cli.getAccessKeyHeader(location, http.MethodGet)
-			if err != nil {
-				return nil, nil, err
-			}
-			requestHeader = header.Clone()
-			requestHeader.Set(headerKeyAuthorization, signed.Get(headerKeyAuthorization))
-			requestHeader.Set(headerKeyDate, signed.Get(headerKeyDate))
-		}
-		resp, err := httputils.Request(cli.httpClient, ctx, httputils.GET, location, requestHeader, nil, cli.debug)
-		if err != nil {
-			return nil, nil, errors.Wrap(err, fmt.Sprintf("wait location %s", location))
-		}
-
-		if resp.StatusCode != 200 {
-			if resp.StatusCode == 202 {
-				httputils.CloseResponse(resp)
-				return nil, nil, errors.NewJobRunningError(fmt.Sprintf("StatusCode: %d, Job Still Running", resp.StatusCode))
-			}
-			_, _, err := parseJSONResponseForHttpWait(resp, cli.debug, cli.apiTransport == nil)
-			if err != nil {
-				return nil, nil, err
-			}
-			return nil, nil, errors.Errorf("unexpected API job response status %d", resp.StatusCode)
-		}
-
-		return parseJSONResponseForHttpWait(resp, cli.debug, cli.apiTransport == nil)
-	}, action, requestURL, params.String(), cli.retryInterval, cli.retryTimes, cli.apiTransport == nil)
-}
-
-func parseJSONResponseForHttpWait(resp *http.Response, debug, logErrors bool) (http.Header, jsonutils.JSONObject, error) {
-	resultHeader, result, err := httputils.ParseJSONResponse("", resp, nil, debug)
-	if err != nil {
-		if logErrors && strings.Contains(err.Error(), "not found") {
-			golog.Errorf("httpWait not found %s", err.Error())
-			return nil, nil, err //errors.ErrNotFound
-		}
-
-		return nil, nil, err
-	}
-	return resultHeader, result, nil
-}
-
-func retryCallback(ctx context.Context, fn func() (http.Header, jsonutils.JSONObject, error), action, requestURL, params string, interval, retryTimes int, logRetries bool) (http.Header, jsonutils.JSONObject, error) {
-	for {
-		// Check if context is cancelled before each retry
-		select {
-		case <-ctx.Done():
-			return nil, nil, ctx.Err()
-		default:
-			header, body, err := fn()
-			if err == nil {
-				return header, body, nil
-			}
-
-			if retryTimes == 0 {
-				return header, body, err
-			}
-			if !errors.IsJobRunningError(err) {
-				return header, body, err
-			}
-
-			if logRetries {
-				golog.Debugf("Wait for job %s %s %s complete , lastest result ： %s", action, requestURL, params, err.Error())
-			}
-			if err := waitForRetry(ctx, time.Duration(interval)*time.Second); err != nil {
-				return nil, nil, err
-			}
-			retryTimes--
-		}
-	}
+	return decodeSDKValue(result, responseKey, retVal)
 }
 
 func waitForRetry(ctx context.Context, delay time.Duration) error {
@@ -784,4 +573,19 @@ func formatDateForZStack(t time.Time) string {
 
 	t = t.In(loc)
 	return t.Format("Mon, 02 Jan 2006 15:04:05 MST")
+}
+
+// Keep SDK-specific date handling for generated models. Never echo an invalid payload.
+func decodeSDKValue(event jsonutils.JSONObject, key string, out any) error {
+	if key != "" {
+		var err error
+		event, err = event.Get(key)
+		if err != nil || event == nil || event.String() == "{}" || event.String() == "null" {
+			return ErrUnconfirmed
+		}
+	}
+	if event.Unmarshal(out) != nil {
+		return ErrUnconfirmed
+	}
+	return nil
 }
