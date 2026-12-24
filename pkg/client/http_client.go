@@ -297,6 +297,9 @@ func (cli *ZSHttpClient) PostWithRespKey(ctx context.Context, resource, response
 
 func (cli *ZSHttpClient) PostWithAsync(ctx context.Context, resource, responseKey string, params interface{}, retVal interface{}, async bool) (string, error) {
 	if p, ok := params.(param.CreateVmInstanceParam); ok && resource == "v1/vm-instances" {
+		if err := validateTags(p.SystemTags); err != nil {
+			return "", err
+		}
 		if err := validateDisks(p.Params); err != nil {
 			return "", err
 		}

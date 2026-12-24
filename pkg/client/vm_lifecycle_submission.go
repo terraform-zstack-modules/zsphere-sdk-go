@@ -12,6 +12,9 @@ import (
 
 // SubmitCreateVmInstance submits creation and returns the API job receipt or immediate response.
 func (cli *ZSClient) SubmitCreateVmInstance(ctx context.Context, params param.CreateVmInstanceParam) (string, jsonutils.JSONObject, error) {
+	if err := validateTags(params.SystemTags); err != nil {
+		return "", nil, err
+	}
 	if err := validateDisks(params.Params); err != nil {
 		return "", nil, err
 	}
@@ -50,9 +53,13 @@ func (cli *ZSClient) SubmitRecoverVmInstance(ctx context.Context, uuid string, p
 
 // SubmitUpdateVmInstance submits an update and returns the receipt or response.
 func (cli *ZSClient) SubmitUpdateVmInstance(ctx context.Context, uuid string, params param.UpdateVmInstanceParam) (string, jsonutils.JSONObject, error) {
-	// Serialize the detail before wrapping it so omitted fields remain absent
-	// while a non-nil pointer to an empty string or zero is retained.
-	return cli.submitVmLifecycle(ctx, uuid, "updateVmInstance", jsonMarshal(params.Params))
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
+	if err := validateTags(params.SystemTags); err != nil {
+		return "", nil, err
+	}
+	return cli.submitNetworkServiceUpdate(ctx, "v1/vm-instances", uuid, params)
 }
 
 // SubmitDestroyVmInstance submits deletion and returns the receipt or response.

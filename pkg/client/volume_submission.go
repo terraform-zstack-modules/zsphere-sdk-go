@@ -40,11 +40,17 @@ func (cli *ZSClient) SubmitDetachDataVolumeFromVm(ctx context.Context, volumeUUI
 
 // SubmitResizeDataVolume grows a data volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitResizeDataVolume(ctx context.Context, uuid string, params param.ResizeDataVolumeParam) (string, jsonutils.JSONObject, error) {
+	if err := validateResize(uuid, params.Params.Size, nil); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumeResize(ctx, "v1/volumes/data/resize", uuid, params)
 }
 
 // SubmitResizeRootVolume grows a root volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitResizeRootVolume(ctx context.Context, uuid string, params param.ResizeRootVolumeParam) (string, jsonutils.JSONObject, error) {
+	if err := validateResize(uuid, params.Params.Size, params.Params.VmInstanceUuid); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumeResize(ctx, "v1/volumes/resize", uuid, params)
 }
 

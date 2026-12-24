@@ -656,6 +656,9 @@ func (cli *ZSClient) GetDatabaseBackupFromImageStore(ctx context.Context) (*view
 
 // ResizeDataVolume operates on DataVolume
 func (cli *ZSClient) ResizeDataVolume(ctx context.Context, uuid string, params param.ResizeDataVolumeParam) (*view.VolumeInventoryView, error) {
+	if err := validateResize(uuid, params.Params.Size, nil); err != nil {
+		return nil, err
+	}
 	resp := view.VolumeInventoryView{}
 	if err := cli.PutWithSpec(ctx, "v1/volumes/data/resize", uuid, "actions", "inventory", map[string]interface{}{
 		"resizeDataVolume": params.Params,
@@ -819,7 +822,10 @@ func (cli *ZSClient) RefreshCaptcha(ctx context.Context) (*view.RefreshCaptchaVi
 
 // DeleteTag deletes Tag
 func (cli *ZSClient) DeleteTag(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/tags", uuid, string(deleteMode))
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
+	return cli.Delete(ctx, "v1/tags", uuid, url.QueryEscape(string(deleteMode)))
 }
 
 // BatchSyncVolumeSize operates on SyncVolumeSize
@@ -1951,8 +1957,11 @@ func (cli *ZSClient) DeleteFirewallRuleSet(ctx context.Context, uuid string, del
 
 // GetVmHostname gets VmHostname by uuid
 func (cli *ZSClient) GetVmHostname(ctx context.Context, uuid string) (*view.GetVmHostnameView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
 	var resp view.GetVmHostnameView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
+	if err := cli.GetWithSpec(ctx, "v1/vm-instances", uuid, "hostnames", "", nil, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil
@@ -3220,7 +3229,10 @@ func (cli *ZSClient) DetachMdevDeviceFromVm(ctx context.Context, mdevDeviceUuid 
 
 // DeleteVmHostname deletes VmHostname
 func (cli *ZSClient) DeleteVmHostname(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vm-instances", uuid, string(deleteMode))
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/vm-instances", uuid, "hostnames", "deleteMode="+url.QueryEscape(string(deleteMode)), nil)
 }
 
 // GetCandidateBackupStorageForCreatingImage gets CandidateBackupStorageForCreatingImage by uuid
@@ -4616,13 +4628,9 @@ func (cli *ZSClient) GetHostPhysicalMemoryFacts(ctx context.Context, uuid string
 	return &resp, nil
 }
 
-// GetLicenseInfo gets LicenseInfo by uuid
+// GetLicenseInfo returns ErrNotSupported when the global license endpoint returns 404.
 func (cli *ZSClient) GetLicenseInfo(ctx context.Context) (*view.LicenseInventoryView, error) {
-	var resp view.GetLicenseInfoView
-	if err := cli.GetWithRespKey(ctx, "v1/licenses", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return cli.licenseInventory(ctx)
 }
 
 // ChangeSchedulerState changes SchedulerState
@@ -4976,6 +4984,9 @@ func (cli *ZSClient) TriggerGCJob(ctx context.Context, uuid string, params param
 
 // SetVmHostname operates on VmHostname
 func (cli *ZSClient) SetVmHostname(ctx context.Context, uuid string, params param.SetVmHostnameParam) (*view.SetVmHostnameEventView, error) {
+	if err := validateHostname(uuid, params); err != nil {
+		return nil, err
+	}
 	resp := view.SetVmHostnameEventView{}
 	if err := cli.PutWithSpec(ctx, "v1/vm-instances", uuid, "actions", "", map[string]interface{}{
 		"setVmHostname": params.Params,
@@ -5595,6 +5606,9 @@ func (cli *ZSClient) AddPciDeviceSpecToVmInstance(ctx context.Context, pciSpecUu
 
 // ResizeRootVolume operates on RootVolume
 func (cli *ZSClient) ResizeRootVolume(ctx context.Context, uuid string, params param.ResizeRootVolumeParam) (*view.VolumeInventoryView, error) {
+	if err := validateResize(uuid, params.Params.Size, params.Params.VmInstanceUuid); err != nil {
+		return nil, err
+	}
 	resp := view.VolumeInventoryView{}
 	if err := cli.PutWithSpec(ctx, "v1/volumes/resize", uuid, "actions", "inventory", map[string]interface{}{
 		"resizeRootVolume": params.Params,
@@ -6935,13 +6949,16 @@ func (cli *ZSClient) GetVmInstanceRecoveryPoints(ctx context.Context, uuid strin
 	return &resp, nil
 }
 
-// CreateSystemTags creates SystemTags
+// CreateSystemTags accepts exactly one tag. Use CreateSystemTagsBatch for multiple results.
 func (cli *ZSClient) CreateSystemTags(ctx context.Context, resourceUuid string, params param.CreateSystemTagsParam) (*view.SystemTagInventoryView, error) {
-	resp := view.SystemTagInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/system-tags/%s/tags", resourceUuid), "inventories", params, &resp); err != nil {
+	if len(params.Params.Tags) != 1 {
+		return nil, fmt.Errorf("expected one tag, use CreateSystemTagsBatch for multiple tags")
+	}
+	rows, err := cli.CreateSystemTagsBatch(ctx, resourceUuid, params)
+	if err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	return &rows[0], nil
 }
 
 // AttachDataVolumeToHost operates on DataVolumeToHost
@@ -7441,13 +7458,9 @@ func (cli *ZSClient) GetHostBlockDevices(ctx context.Context, uuid string) (*vie
 	return &resp, nil
 }
 
-// GetTaskProgress gets TaskProgress by uuid
+// GetTaskProgress returns the aggregate or ErrNotFound for an empty list.
 func (cli *ZSClient) GetTaskProgress(ctx context.Context, uuid string) (*view.TaskProgressInventoryView, error) {
-	var resp view.TaskProgressInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/task-progresses", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return cli.mainTaskProgress(ctx, uuid)
 }
 
 // StartDataProtection starts DataProtection

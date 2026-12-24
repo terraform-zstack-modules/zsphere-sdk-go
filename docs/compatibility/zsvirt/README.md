@@ -1,6 +1,6 @@
 # ZSVirt management API compatibility
 
-**Unreleased changes against v1.1.3 (beea875).** The reference management source is f47403fa. Selected operations passed lab checks on ZSVirt 1.2.0.60. A published module still requires independent verification.
+**Unreleased changes against v1.1.4 (77cdf0c).** The reference management source is f47403fa. Selected operations passed lab checks on ZSVirt 1.2.0.60. A published module still requires independent verification.
 
 ## Migration
 
@@ -19,6 +19,37 @@
 - Keep the default local signing behavior or use `WithAccessKeyTimeZone(time.UTC)` for GMT. For a server comparing wall time without applying offsets, load the verified management zone using `time.LoadLocation`, check its error, then call `WithManagementTimeZone(loc)`. This takes precedence over the existing setting and emits RFC1123Z. Pass nil to restore the previous behavior. Check clock synchronization on `ErrClockSkew`. Never retry a write just to test another time zone.
 - For a VIP that returns a management node URL, configure exact receipt origins via `WithJobReceiptOrigins("http://mn.example.invalid:8080")` and use `WithJobUUID` for each write. Only the expected API job path and preallocated UUID qualify. Poll the returned location through the configured client. Never send credentials to the raw event location. Leave the list empty for same-origin validation.
 - `JobResult.Decode` and `DecodeInventory` support RFC3339 and legacy creation, update, attach and detach dates using the existing SDK date parser (UTC+8 for legacy values). Invalid dates still require reconciliation. For a standalone NIC, verify the actual inventory UUID, L3 and attachment before use. The server can assign a different ID.
+
+## Progress, storage and metadata changes
+
+| Area | Migration and recovery |
+|---|---|
+| Task progress | Use `ListTaskProgress` for the aggregate and all substeps. `GetTaskProgress` returns the first entry or `ErrNotFound` on an empty list. Only `QueryJob` establishes job state. |
+| Volume growth | Both synchronous and Submit variants require a volume UUID and positive target size in bytes. An optional root VM UUID must be valid. Compare the current size before submitting and read back the volume on completion. |
+| Hostname | Older clients could send a hostname DELETE to the VM itself. Use a corrected client for GET and DELETE on `/vm-instances/{uuid}/hostnames`. `SubmitSetVmHostname` and `SubmitDeleteVmHostname` return receipts. Check the VM remains accessible after removal. |
+| System tags | Use `CreateSystemTagWithParams` or `SubmitCreateSystemTag`. The legacy zero-argument method now fails locally. Use `CreateSystemTagsBatch` or `SubmitCreateSystemTags` for multiple tags. The legacy singular return method rejects multiple inputs before sending. A count mismatch after a batch write requires reconciliation. Update and delete with `SubmitUpdateSystemTag` and `SubmitDeleteTag` using a tag UUID. |
+| User data | Pass raw bytes once to `VMUserDataTag`. Append the result to the VM creation request's SystemTags. Duplicate or invalid user data is rejected. VM update now preserves outer tags. For existing tags use their dedicated operations. Encoding is reversible. Keep the data out of diagnostics. |
+| Security groups | Native deletion may remove a group with attached NICs. Prefer `SubmitDeleteUnusedSecurityGroup` with visibility of all members and external rules. `ErrSecurityGroupInUse` means the delete was withheld. Serialize other writers because the two checks and deletion are separate requests. Existing direct methods still request native deletion. |
+| Global license | `GetLicenseInfo` maps a missing global endpoint (HTTP 404) to `pkg/errors.ErrNotSupported`. No expiry date or platform ID is synthesized. |
+| VM recovery | Keep the ordered disk UUIDs and policies before destruction. On the tested platform recovery restored the root disk only. Verify ownership, availability and original order before explicitly reattaching retained data disks. |
+
+[Metadata tests](../../../pkg/client/resource_metadata_test.go) · [Reference guard](../../../pkg/client/security_group_guard_test.go) · [Public consumer contract](../../../pkg/client/resource_lifecycle_contract_test.go)
+
+## Existing NIC and VM writes
+
+Use [the receipt tests](../../../pkg/client/vm_resource_submission_test.go) to check the five methods below. These methods submit one operation each. Preserve the original job ID for recovery.
+
+| Method | Contract and verification |
+|---|---|
+| SubmitAttachVmNicToVm | Supply both UUIDs. The native POST path uses `nices`. Check the existing NIC now belongs to the intended VM. |
+| SubmitDetachVmNic | Requests retention via DELETE query parameter `systemTags=releaseVmNicAfterDetachVmNic::false`. Verify the same UUID, IP, MAC and L3, with no VM association. |
+| SubmitDeleteVmNic | Explicit deletion of an owned NIC with a valid deletion mode. Verify absence and preservation of the primary NIC. |
+| SubmitChangeInstanceOffering | Verify the offering UUID and resulting CPU and memory. |
+| SubmitChangeVmPassword | Requires a running guest with an available QGA channel. Never store the password with the job. An accepted job can still fail with VM.1011. |
+
+**Retention limits.** First verify tag support on an expendable secondary NIC. A server ignoring the tag may release the NIC. The existing DetachL3NetworkFromVm and SubmitDetachL3NetworkFromVm methods retain their original server-default behavior. Never fall back to those methods after a failed retention request.
+
+Detachment on the tested platform removed security group references. Record the ordered memberships with QueryVmNicInSecurityGroup before detaching. Reattach in isolation, reconcile the authorized set with SubmitSetVmNicSecurityGroup and verify membership and priorities before exposing the guest. A single detach or attach cannot provide atomic policy continuity.
 
 ## Recoverable writes
 

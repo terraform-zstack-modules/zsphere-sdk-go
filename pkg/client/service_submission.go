@@ -21,7 +21,12 @@ func (cli *ZSClient) SubmitUpdateSecurityGroup(ctx context.Context, uuid string,
 	return cli.submitNetworkServiceUpdate(ctx, "v1/security-groups", uuid, params)
 }
 
+// SubmitDeleteSecurityGroup requests native deletion without a reference check.
+// Use SubmitDeleteUnusedSecurityGroup when references must prevent removal.
 func (cli *ZSClient) SubmitDeleteSecurityGroup(ctx context.Context, uuid string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServiceDelete(ctx, "v1/security-groups", uuid, "", url.Values{"deleteMode": {"Permissive"}})
 }
 

@@ -20,7 +20,8 @@ func (cli *ZSClient) SubmitAttachL3NetworkToVm(ctx context.Context, vmUUID, l3UU
 	return receipt, response, err
 }
 
-// SubmitDetachL3NetworkFromVm detaches one NIC and preserves the API job receipt.
+// SubmitDetachL3NetworkFromVm follows the server default, which may delete
+// the NIC and return its IP. Use SubmitDetachVmNic to request retention.
 func (cli *ZSClient) SubmitDetachL3NetworkFromVm(ctx context.Context, nicUUID string, mode param.DeleteMode) (string, jsonutils.JSONObject, error) {
 	address := cli.getDeleteURL("v1/vm-instances/nics", nicUUID, "", "deleteMode="+string(mode))
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
