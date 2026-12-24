@@ -25,13 +25,3 @@ type CreatePolicyRouteRuleParam struct {
 	BaseParam
 	Params CreatePolicyRouteRuleParamDetail `json:"params"`
 }
-// DeletePolicyRouteRuleParamDetail DeletePolicyRouteRule detail param
-type DeletePolicyRouteRuleParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeletePolicyRouteRuleParam DeletePolicyRouteRule request param
-type DeletePolicyRouteRuleParam struct {
-	BaseParam
-	Params DeletePolicyRouteRuleParamDetail `json:"deletePolicyRouteRule"`
-}

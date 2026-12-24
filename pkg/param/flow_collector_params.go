@@ -6,16 +6,6 @@ import "time"
 
 var _ = time.Now() // avoid unused import
 
-// DeleteFlowCollectorParamDetail DeleteFlowCollector detail param
-type DeleteFlowCollectorParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFlowCollectorParam DeleteFlowCollector request param
-type DeleteFlowCollectorParam struct {
-	BaseParam
-	Params DeleteFlowCollectorParamDetail `json:"deleteFlowCollector"`
-}
 // CreateFlowCollectorParamDetail CreateFlowCollector detail param
 type CreateFlowCollectorParamDetail struct {
 	Name string `json:"name,omitempty"`

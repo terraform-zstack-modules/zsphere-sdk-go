@@ -29,13 +29,7 @@ type CreateSlbGroupEventView struct {
 	Inventory SlbGroupInventoryView `json:"inventory,omitempty"`
 }
 
-// DeleteSlbGroupEventView DeleteSlbGroupEvent
-type DeleteSlbGroupEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // UpdateSlbGroupEventView UpdateSlbGroupEvent
 type UpdateSlbGroupEventView struct {
 	Inventory SlbGroupInventoryView `json:"inventory,omitempty"`
 }
-

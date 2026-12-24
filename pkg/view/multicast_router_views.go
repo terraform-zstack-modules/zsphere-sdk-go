@@ -36,13 +36,7 @@ type ChangeMulticastRouterStateEventView struct {
 	Inventory MulticastRouterInventoryView `json:"inventory,omitempty"`
 }
 
-// DeleteMulticastRouterEventView DeleteMulticastRouterEvent
-type DeleteMulticastRouterEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // AddRendezvousPointToMulticastRouterEventView AddRendezvousPointToMulticastRouterEvent
 type AddRendezvousPointToMulticastRouterEventView struct {
 	Inventory MulticastRouterInventoryView `json:"inventory,omitempty"`
 }
-

@@ -6,16 +6,6 @@ import "time"
 
 var _ = time.Now() // avoid unused import
 
-// DeleteCdpPolicyParamDetail DeleteCdpPolicy detail param
-type DeleteCdpPolicyParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteCdpPolicyParam DeleteCdpPolicy request param
-type DeleteCdpPolicyParam struct {
-	BaseParam
-	Params DeleteCdpPolicyParamDetail `json:"deleteCdpPolicy"`
-}
 // CreateCdpPolicyParamDetail CreateCdpPolicy detail param
 type CreateCdpPolicyParamDetail struct {
 	Name string `json:"name" validate:"required"`

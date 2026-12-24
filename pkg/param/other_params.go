@@ -2041,16 +2041,6 @@ type GetVmNicAttachedNetworkServiceParam struct {
 	BaseParam
 	Params GetVmNicAttachedNetworkServiceParamDetail `json:"getVmNicAttachedNetworkService"`
 }
-// DeleteFirewallRuleSetParamDetail DeleteFirewallRuleSet detail param
-type DeleteFirewallRuleSetParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFirewallRuleSetParam DeleteFirewallRuleSet request param
-type DeleteFirewallRuleSetParam struct {
-	BaseParam
-	Params DeleteFirewallRuleSetParamDetail `json:"deleteFirewallRuleSet"`
-}
 // GetVmHostnameParamDetail GetVmHostname detail param
 type GetVmHostnameParamDetail struct {
 }
@@ -4501,16 +4491,6 @@ type SyncDatabaseBackupFromImageStoreBackupStorageParam struct {
 	BaseParam
 	Params SyncDatabaseBackupFromImageStoreBackupStorageParamDetail `json:"syncDatabaseBackupFromImageStoreBackupStorage"`
 }
-// DeleteFirewallIpSetTemplateParamDetail DeleteFirewallIpSetTemplate detail param
-type DeleteFirewallIpSetTemplateParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFirewallIpSetTemplateParam DeleteFirewallIpSetTemplate request param
-type DeleteFirewallIpSetTemplateParam struct {
-	BaseParam
-	Params DeleteFirewallIpSetTemplateParamDetail `json:"deleteFirewallIpSetTemplate"`
-}
 // SNSDingTalkTestConnectionParamDetail SNSDingTalkTestConnection detail param
 type SNSDingTalkTestConnectionParamDetail struct {
 	Url *string `json:"url,omitempty"`
@@ -4617,16 +4597,6 @@ type CreateL2TfNetworkParamDetail struct {
 type CreateL2TfNetworkParam struct {
 	BaseParam
 	Params CreateL2TfNetworkParamDetail `json:"params"`
-}
-// DeleteFirewallRuleTemplateParamDetail DeleteFirewallRuleTemplate detail param
-type DeleteFirewallRuleTemplateParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFirewallRuleTemplateParam DeleteFirewallRuleTemplate request param
-type DeleteFirewallRuleTemplateParam struct {
-	BaseParam
-	Params DeleteFirewallRuleTemplateParamDetail `json:"deleteFirewallRuleTemplate"`
 }
 // GetInterdependentL3NetworksImagesParamDetail GetInterdependentL3NetworksImages detail param
 type GetInterdependentL3NetworksImagesParamDetail struct {
@@ -4814,16 +4784,6 @@ type GetTextTemplateArgParamDetail struct {
 type GetTextTemplateArgParam struct {
 	BaseParam
 	Params GetTextTemplateArgParamDetail `json:"getTextTemplateArg"`
-}
-// DeleteFirewallParamDetail DeleteFirewall detail param
-type DeleteFirewallParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFirewallParam DeleteFirewall request param
-type DeleteFirewallParam struct {
-	BaseParam
-	Params DeleteFirewallParamDetail `json:"deleteFirewall"`
 }
 // GetPciDeviceSpecCandidatesParamDetail GetPciDeviceSpecCandidates detail param
 type GetPciDeviceSpecCandidatesParamDetail struct {
@@ -7478,16 +7438,6 @@ type RevokeMonitorTemplateFromMonitorGroupParamDetail struct {
 type RevokeMonitorTemplateFromMonitorGroupParam struct {
 	BaseParam
 	Params RevokeMonitorTemplateFromMonitorGroupParamDetail `json:"revokeMonitorTemplateFromMonitorGroup"`
-}
-// DeleteFirewallRuleParamDetail DeleteFirewallRule detail param
-type DeleteFirewallRuleParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFirewallRuleParam DeleteFirewallRule request param
-type DeleteFirewallRuleParam struct {
-	BaseParam
-	Params DeleteFirewallRuleParamDetail `json:"deleteFirewallRule"`
 }
 // ShareResourceParamDetail ShareResource detail param
 type ShareResourceParamDetail struct {

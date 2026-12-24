@@ -50,13 +50,3 @@ type UpdateVCenterParam struct {
 	BaseParam
 	Params UpdateVCenterParamDetail `json:"updateVCenter"`
 }
-// DeleteVCenterParamDetail DeleteVCenter detail param
-type DeleteVCenterParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteVCenterParam DeleteVCenter request param
-type DeleteVCenterParam struct {
-	BaseParam
-	Params DeleteVCenterParamDetail `json:"deleteVCenter"`
-}

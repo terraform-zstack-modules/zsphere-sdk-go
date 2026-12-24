@@ -25,16 +25,6 @@ type CreateFlowMeterParam struct {
 	BaseParam
 	Params CreateFlowMeterParamDetail `json:"params"`
 }
-// DeleteFlowMeterParamDetail DeleteFlowMeter detail param
-type DeleteFlowMeterParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteFlowMeterParam DeleteFlowMeter request param
-type DeleteFlowMeterParam struct {
-	BaseParam
-	Params DeleteFlowMeterParamDetail `json:"deleteFlowMeter"`
-}
 // UpdateFlowMeterParamDetail UpdateFlowMeter detail param
 type UpdateFlowMeterParamDetail struct {
 	Version *string `json:"version,omitempty"`

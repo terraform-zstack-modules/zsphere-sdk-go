@@ -41,7 +41,3 @@ func (cli *ZSClient) CreatePolicyRouteRule(ctx context.Context, params param.Cre
 	}
 	return &resp, nil
 }
-// DeletePolicyRouteRule deletes PolicyRouteRule
-func (cli *ZSClient) DeletePolicyRouteRule(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/policy-routes/rules", uuid, string(deleteMode))
-}

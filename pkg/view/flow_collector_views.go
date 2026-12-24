@@ -16,11 +16,6 @@ type FlowCollectorInventoryView struct {
 	Port int64 `json:"port,omitempty"`
 }
 
-// DeleteFlowCollectorEventView DeleteFlowCollectorEvent
-type DeleteFlowCollectorEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // CreateFlowCollectorEventView CreateFlowCollectorEvent
 type CreateFlowCollectorEventView struct {
 	Inventory FlowCollectorInventoryView `json:"inventory,omitempty"`
@@ -30,4 +25,3 @@ type CreateFlowCollectorEventView struct {
 type QueryFlowCollectorView struct {
 	Inventories []FlowCollectorInventoryView `json:"inventories,omitempty"`
 }
-

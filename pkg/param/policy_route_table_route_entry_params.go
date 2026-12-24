@@ -6,16 +6,6 @@ import "time"
 
 var _ = time.Now() // avoid unused import
 
-// DeletePolicyRouteTableRouteEntryParamDetail DeletePolicyRouteTableRouteEntry detail param
-type DeletePolicyRouteTableRouteEntryParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeletePolicyRouteTableRouteEntryParam DeletePolicyRouteTableRouteEntry request param
-type DeletePolicyRouteTableRouteEntryParam struct {
-	BaseParam
-	Params DeletePolicyRouteTableRouteEntryParamDetail `json:"deletePolicyRouteTableRouteEntry"`
-}
 // CreatePolicyRouteTableRouteEntryParamDetail CreatePolicyRouteTableRouteEntry detail param
 type CreatePolicyRouteTableRouteEntryParamDetail struct {
 	TableUuid string `json:"tableUuid" validate:"required"`

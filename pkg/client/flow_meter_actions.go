@@ -41,10 +41,6 @@ func (cli *ZSClient) CreateFlowMeter(ctx context.Context, params param.CreateFlo
 	}
 	return &resp, nil
 }
-// DeleteFlowMeter deletes FlowMeter
-func (cli *ZSClient) DeleteFlowMeter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/flowmeters", uuid, string(deleteMode))
-}
 // UpdateFlowMeter updates FlowMeter
 func (cli *ZSClient) UpdateFlowMeter(ctx context.Context, uuid string, params param.UpdateFlowMeterParam) (*view.FlowMeterInventoryView, error) {
 	resp := view.FlowMeterInventoryView{}
