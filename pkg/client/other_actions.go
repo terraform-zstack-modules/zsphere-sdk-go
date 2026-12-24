@@ -2991,13 +2991,9 @@ func (cli *ZSClient) AttachAutoScalingTemplateToGroup(ctx context.Context, uuid,
 	return &resp, nil
 }
 
-// GetCpuMemoryCapacity gets CpuMemoryCapacity by uuid
+// Deprecated: Use GetCpuMemoryCapacityWithParams with an explicit scope.
 func (cli *ZSClient) GetCpuMemoryCapacity(ctx context.Context) (*view.GetCpuMemoryCapacityView, error) {
-	var resp view.GetCpuMemoryCapacityView
-	if err := cli.GetWithRespKey(ctx, "v1/hosts/capacities/cpu-memory", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("GetCpuMemoryCapacityWithParams")
 }
 
 // AddIntegrityResource adds IntegrityResource
@@ -4596,9 +4592,7 @@ func (cli *ZSClient) ApplyRuleSetChanges(ctx context.Context, uuid string, param
 // PrimaryStorageMigrateVm operates on PrimaryStorageMigrateVm
 func (cli *ZSClient) PrimaryStorageMigrateVm(ctx context.Context, vmInstanceUuid string, params param.PrimaryStorageMigrateVmParam) (*view.VmInstanceInventoryView, error) {
 	resp := view.VmInstanceInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, "actions", "inventory", map[string]interface{}{
-		"primaryStorageMigrateVm": params.Params,
-	}, &resp); err != nil {
+	if err := cli.PutWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, "actions", "inventory", params, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil

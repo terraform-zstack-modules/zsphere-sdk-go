@@ -89,7 +89,13 @@ func (cli *ZSClient) GetMdevDeviceCandidatesList(ctx context.Context) ([]view.Md
 
 // GetPrimaryStorageCandidatesForVmMigrationList reads /vm-instances/{id}/storage-migration-candidates.
 func (cli *ZSClient) GetPrimaryStorageCandidatesForVmMigrationList(ctx context.Context, uuid string) ([]view.PrimaryStorageInventoryView, error) {
-	return readList[view.PrimaryStorageInventoryView](ctx, cli, "v1/vm-instances/{id}/storage-migration-candidates", uuid, "inventories", nil)
+	return cli.GetPrimaryStorageCandidatesForVmMigrationListWithParams(ctx, uuid, param.GetPrimaryStorageCandidatesForVmMigrationParamDetail{})
+}
+
+// GetPrimaryStorageCandidatesForVmMigrationListWithParams preserves explicit false filters.
+// Leave WithDataVolumes nil for the server default, or set it to false for root-only migration.
+func (cli *ZSClient) GetPrimaryStorageCandidatesForVmMigrationListWithParams(ctx context.Context, uuid string, query param.GetPrimaryStorageCandidatesForVmMigrationParamDetail) ([]view.PrimaryStorageInventoryView, error) {
+	return readList[view.PrimaryStorageInventoryView](ctx, cli, "v1/vm-instances/{id}/storage-migration-candidates", uuid, "inventories", query)
 }
 
 // GetDatabaseBackupFromImageStoreWithParams reads /database-backups/image-store.
