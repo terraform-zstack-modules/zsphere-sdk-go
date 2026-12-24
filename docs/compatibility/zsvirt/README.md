@@ -48,6 +48,40 @@ After generating or importing actions, run `go test -count=1 ./pkg/client ./pkg/
 | Snapshots and images | For individual deletion use `SubmitDeleteSingleVolumeSnapshot`. The generic delete can default to chain scope. Validate image UUID and storage failures. Synchronous snapshot template creation can return both the created image and `*PartialImageError`. Reconcile replicas before another operation. | [Single deletion and partial results](../../../pkg/client/job_receipt_test.go) |
 | Guest tools | GetVmQga and GetImageQga read configuration. GetVmGuestToolsInfo reads status, version and features. Supply a **VM UUID** to GetGuestToolsState. No match, multiple matches or the wrong VM are errors. No execution or transfer capability is inferred. | [Read-only routes](../../../pkg/client/guest_tools_queries_test.go) |
 
+## Primary storage migration
+
+Use `GetPrimaryStorageCandidatesForVmMigrationListWithParams` with
+`param.GetPrimaryStorageCandidatesForVmMigrationParamDetail`. A nil pointer
+omits the corresponding filter (`WithDataVolumes` or `MigrateStorageOnly`).
+The existing list and single-result calls keep their default behavior.
+
+For a root-only Ceph move, explicitly set `WithDataVolumes` to false in both
+the query and action. Set `WithSnapshots` to false and supply the destination
+primary storage UUID in the action. Put `ceph::rootPoolName::<pool>` in
+`BaseParam.SystemTags` at the request root. Both `PrimaryStorageMigrateVm` and
+`SubmitPrimaryStorageMigrateVm` preserve the tag. Follow the submission receipt
+to completion and verify the root volume's install path. A same-pool request
+can succeed without moving the disk. Cross-pool validation requires a second
+eligible root pool. See the [request tests](../../../pkg/client/storage_migration_test.go).
+
+## CPU and memory capacity
+
+The deprecated `GetCpuMemoryCapacity(ctx)` now returns a local error without making a request. Migrate to an authorized scope, for example:
+
+```go
+capacity, err := cli.GetCpuMemoryCapacityWithParams(ctx, param.GetCpuMemoryCapacityParamDetail{
+    ClusterUuids: ids,
+})
+```
+
+Choose exactly one of `ZoneUuids`, `ClusterUuids`, `HostUuids`, or explicit `All: true` (zone breakdown). Use unique IDs. A named scope accepts an optional `HypervisorType` pointer to KVM or ESX. The server clears this filter for All, so the client rejects that combination.
+
+Match rows by resource UUID. Missing requested resources (including those without eligible hosts), missing counters and inconsistent totals return `ErrUnconfirmed`. Preserve explicit zeros. Never widen the query on error. These counters cannot guarantee placement. See [request and response tests](../../../pkg/client/cpu_memory_capacity_test.go).
+
+## VM metadata and recycling
+
+On the reference platform, updating an existing VM userdata tag can fail with `SYS.1007`. Preserve the existing tag and surface the error. Deleting and recreating the tag can lose the original data. A VM deletion policy controls recycling after destruction. It provides neither per-instance deletion protection nor an exact expunge time. See [policy and tag tests](../../../pkg/client/vm_policy_contract_test.go).
+
 ## Site compatibility
 
 - Keep the default local signing behavior or use `WithAccessKeyTimeZone(time.UTC)` for GMT. For a server comparing wall time without applying offsets, load the verified management zone using `time.LoadLocation`, check its error, then call `WithManagementTimeZone(loc)`. This takes precedence over the existing setting and emits RFC1123Z. Pass nil to restore the previous behavior. Check clock synchronization on `ErrClockSkew`. Never retry a write just to test another time zone.
