@@ -4,6 +4,8 @@ package client
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 
@@ -24,27 +26,45 @@ func (cli *ZSClient) SubmitDeleteSecurityGroup(ctx context.Context, uuid string)
 }
 
 func (cli *ZSClient) SubmitAttachSecurityGroupToL3Network(ctx context.Context, group, network string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(group, network); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/security-groups/"+group+"/l3-networks/"+network, param.AttachSecurityGroupToL3NetworkParam{})
 }
 
 func (cli *ZSClient) SubmitDetachSecurityGroupFromL3Network(ctx context.Context, group, network string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(group, network); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServiceDelete(ctx, "v1/security-groups", group, "l3-networks/"+network, nil)
 }
 
 func (cli *ZSClient) SubmitAddVmNicToSecurityGroup(ctx context.Context, group, nic string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(group, nic); err != nil {
+		return "", nil, err
+	}
 	params := param.AddVmNicToSecurityGroupParam{Params: param.AddVmNicToSecurityGroupParamDetail{VmNicUuids: []string{nic}}}
 	return cli.submitNetworkServicePost(ctx, "v1/security-groups/"+group+"/vm-instances/nics", params)
 }
 
 func (cli *ZSClient) SubmitRemoveVmNicFromSecurityGroup(ctx context.Context, group, nic string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(group, nic); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServiceDelete(ctx, "v1/security-groups", group, "vm-instances/nics", url.Values{"vmNicUuids": {nic}})
 }
 
 func (cli *ZSClient) SubmitAddSecurityGroupRule(ctx context.Context, group string, params param.AddSecurityGroupRuleParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(group); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/security-groups/"+group+"/rules", params)
 }
 
 func (cli *ZSClient) SubmitDeleteSecurityGroupRule(ctx context.Context, rule string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(rule); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServiceDelete(ctx, "v1/security-groups/rules", "", "", url.Values{"ruleUuids": {rule}})
 }
 
@@ -123,4 +143,46 @@ func networkServiceReceipt(location string, headers http.Header, response jsonut
 		location = headers.Get("Location")
 	}
 	return location, response, err
+}
+
+// SubmitCreateVmNic returns the receipt or immediate event without polling.
+func (c *ZSClient) SubmitCreateVmNic(ctx context.Context, p param.CreateVmNicParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(p.Params.L3NetworkUuid); err != nil {
+		return "", nil, err
+	}
+	return c.submitNetworkServicePost(ctx, "v1/nics", p)
+}
+
+// SubmitSetVmNicSecurityGroup returns the receipt or immediate event without polling.
+func (c *ZSClient) SubmitSetVmNicSecurityGroup(ctx context.Context, id string, p param.SetVmNicSecurityGroupParam) (string, jsonutils.JSONObject, error) {
+	return c.writeMembership(ctx, id, p, true)
+}
+
+// SubmitChangeSecurityGroupRuleState returns the receipt or immediate event without polling.
+func (c *ZSClient) SubmitChangeSecurityGroupRuleState(ctx context.Context, id string, p param.ChangeSecurityGroupRuleStateParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(id); err != nil {
+		return "", nil, err
+	}
+	if len(p.Params.RuleUuids) == 0 || checkIDs(p.Params.RuleUuids...) != nil || (p.Params.State != "Enabled" && p.Params.State != "Disabled") {
+		return "", nil, fmt.Errorf("invalid group rule state or IDs")
+	}
+	location, _, event, err := c.httpPut(ctx, c.getPutURL("v1/security-groups", id, "rules/state/actions"), jsonMarshal(p), true)
+	return location, event, err
+}
+
+func (c *ZSClient) writeMembership(ctx context.Context, nic string, p param.SetVmNicSecurityGroupParam, async bool) (string, jsonutils.JSONObject, error) {
+	if err := validateMembership(nic, p); err != nil {
+		return "", nil, err
+	}
+	// The generic SDK marshaler drops empty slices. Preserve an explicit refs: [].
+	raw, err := json.Marshal(p)
+	if err != nil {
+		return "", nil, err
+	}
+	body, err := jsonutils.Parse(raw)
+	if err != nil {
+		return "", nil, err
+	}
+	location, _, event, err := c.httpPut(ctx, c.getPutURL("v1/security-groups/nics", nic, "actions"), body, async)
+	return location, event, err
 }

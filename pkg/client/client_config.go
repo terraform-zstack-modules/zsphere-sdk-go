@@ -34,6 +34,8 @@ type ZSConfig struct {
 	accessKeyId       string
 	accessKeySecret   string
 	accessKeyTimeZone *time.Location
+	managementZone    *time.Location
+	receiptOrigins    []string
 
 	accountName     string
 	accountUserName string
@@ -129,5 +131,19 @@ func (config *ZSConfig) ProxyFunc(proxyFunc httputils.TransportProxyFunc) *ZSCon
 func (config *ZSConfig) WithAPITransport(scheme string, transport *http.Transport) *ZSConfig {
 	config.apiScheme = scheme
 	config.apiTransport = transport
+	return config
+}
+
+// WithJobReceiptOrigins accepts exact management origins as receipt metadata
+// only for preallocated jobs. Requests always go to the configured API.
+func (config *ZSConfig) WithJobReceiptOrigins(origins ...string) *ZSConfig {
+	config.receiptOrigins = append([]string(nil), origins...)
+	return config
+}
+
+// WithManagementTimeZone signs with the management wall clock and numeric
+// offset for sites that ignore Date offsets. Nil restores normal Date handling.
+func (config *ZSConfig) WithManagementTimeZone(location *time.Location) *ZSConfig {
+	config.managementZone = location
 	return config
 }

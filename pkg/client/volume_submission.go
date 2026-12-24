@@ -18,11 +18,17 @@ func (cli *ZSClient) SubmitCreateDataVolume(ctx context.Context, params param.Cr
 
 // SubmitAttachDataVolumeToVm attaches a data volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitAttachDataVolumeToVm(ctx context.Context, volumeUUID, vmUUID string, params param.AttachDataVolumeToVmParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(volumeUUID, vmUUID); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumePost(ctx, fmt.Sprintf("v1/volumes/%s/vm-instances/%s", volumeUUID, vmUUID), params)
 }
 
 // SubmitDetachDataVolumeFromVm detaches, preserving the volume and returning the API job receipt.
 func (cli *ZSClient) SubmitDetachDataVolumeFromVm(ctx context.Context, volumeUUID, vmUUID string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(volumeUUID, vmUUID); err != nil {
+		return "", nil, err
+	}
 	query := url.Values{"vmUuid": {vmUUID}}
 	address := cli.getDeleteURL("v1/volumes", volumeUUID, "vm-instances", query.Encode())
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
@@ -87,4 +93,20 @@ func (cli *ZSClient) submitVolumePost(ctx context.Context, resource string, para
 		receipt = headers.Get("Location")
 	}
 	return receipt, response, err
+}
+
+// SubmitCreateDataVolumeFromVolumeTemplate returns the receipt or immediate event without polling.
+func (c *ZSClient) SubmitCreateDataVolumeFromVolumeTemplate(ctx context.Context, id string, p param.CreateDataVolumeFromVolumeTemplateParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(id, p.Params.PrimaryStorageUuid); err != nil {
+		return "", nil, err
+	}
+	return c.submitNetworkServicePost(ctx, "v1/volumes/data/from/data-volume-templates/"+id, p)
+}
+
+// SubmitCreateDataVolumeFromVolumeSnapshot returns the receipt or immediate event without polling.
+func (c *ZSClient) SubmitCreateDataVolumeFromVolumeSnapshot(ctx context.Context, id string, p param.CreateDataVolumeFromVolumeSnapshotParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(id); err != nil {
+		return "", nil, err
+	}
+	return c.submitNetworkServicePost(ctx, "v1/volumes/data/from/volume-snapshots/"+id, p)
 }

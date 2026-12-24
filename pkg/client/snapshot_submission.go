@@ -11,6 +11,9 @@ import (
 
 // SubmitCreateVolumeSnapshot creates a snapshot and preserves its API job receipt.
 func (cli *ZSClient) SubmitCreateVolumeSnapshot(ctx context.Context, volumeUUID string, params param.CreateVolumeSnapshotParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(volumeUUID); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumePost(ctx, "v1/volumes/"+volumeUUID+"/volume-snapshots", params)
 }
 
@@ -21,6 +24,9 @@ func (cli *ZSClient) SubmitCreateVolumeSnapshotGroup(ctx context.Context, params
 
 // SubmitRevertVolumeFromSnapshot reverts a volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitRevertVolumeFromSnapshot(ctx context.Context, uuid string, params param.RevertVolumeFromSnapshotParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	return cli.submitSnapshotRevert(ctx, "v1/volume-snapshots", uuid, map[string]any{"revertVolumeFromSnapshot": params.Params})
 }
 
@@ -40,6 +46,9 @@ func (cli *ZSClient) SubmitDeleteVolumeSnapshotGroup(ctx context.Context, uuid s
 }
 
 func (cli *ZSClient) submitSnapshotDeletion(ctx context.Context, resource, uuid string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	address := cli.getDeleteURL(resource, uuid, "", "scope=single&deleteMode=Permissive")
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
 	if err == nil && receipt == "" {
