@@ -14,7 +14,7 @@ var _ view.MapView // avoid unused import
 
 // DeleteAlert deletes Alert
 func (cli *ZSClient) DeleteAlert(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/monitoring/alerts", uuid, string(deleteMode))
+	return cli.DeleteAlertWithTargets(ctx, []string{uuid}, deleteMode)
 }
 // QueryAlert queries Alert list
 func (cli *ZSClient) QueryAlert(ctx context.Context, params *param.QueryParam) ([]view.AlertInventoryView, error) {

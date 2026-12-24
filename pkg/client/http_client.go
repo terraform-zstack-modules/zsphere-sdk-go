@@ -200,6 +200,9 @@ func (cli *ZSHttpClient) getListURL(resource string, params url.Values) string {
 ////////////////////////////// Get(Retrieve Details) ///////////////////////
 
 func (cli *ZSHttpClient) Get(ctx context.Context, resource, resourceId string, params interface{}, retVal interface{}) error {
+	if err := validPathParts(resourceId); err != nil {
+		return err
+	}
 	urlStr := cli.getGetURL(resource, resourceId, "")
 	if params != nil {
 		urlValues, err := param.ConvertStruct2UrlValues(params)
@@ -296,7 +299,20 @@ func (cli *ZSHttpClient) PostWithRespKey(ctx context.Context, resource, response
 }
 
 func (cli *ZSHttpClient) PostWithAsync(ctx context.Context, resource, responseKey string, params interface{}, retVal interface{}, async bool) (string, error) {
+	path := resource
+	if path == "v1/start/data/protection/" || path == "v1/create/sso/redirect/template/" {
+		path = strings.TrimSuffix(path, "/")
+	}
+	if err := validPathParts(strings.Split(path, "/")...); err != nil {
+		return "", err
+	}
+	if err := validateActionBody(params); err != nil {
+		return "", err
+	}
 	if p, ok := params.(param.CreateVmInstanceParam); ok && resource == "v1/vm-instances" {
+		if err := validateTags(p.SystemTags); err != nil {
+			return "", err
+		}
 		if err := validateDisks(p.Params); err != nil {
 			return "", err
 		}
@@ -333,15 +349,27 @@ func (cli *ZSHttpClient) Put(ctx context.Context, resource, resourceId string, p
 }
 
 func (cli *ZSHttpClient) PutWithRespKey(ctx context.Context, resource, resourceId, responseKey string, params interface{}, retVal interface{}) error {
-	return cli.PutWithSpec(ctx, resource, resourceId, "actions", responseKey, params, retVal)
+	_, err := cli.PutWithAsync(ctx, resource, resourceId, "actions", responseKey, params, retVal, false)
+	return err
 }
 
 func (cli *ZSHttpClient) PutWithSpec(ctx context.Context, resource, resourceId, spec, responseKey string, params interface{}, retVal interface{}) error {
+	if err := validPathParts(resourceId); err != nil {
+		return err
+	}
+	if spec != "" {
+		if err := validPathParts(strings.Split(spec, "/")...); err != nil {
+			return err
+		}
+	}
 	_, err := cli.PutWithAsync(ctx, resource, resourceId, spec, responseKey, params, retVal, false)
 	return err
 }
 
 func (cli *ZSHttpClient) PutWithAsync(ctx context.Context, resource, resourceId, spec, responseKey string, params interface{}, retVal interface{}, async bool) (string, error) {
+	if err := validateActionBody(params); err != nil {
+		return "", err
+	}
 	urlStr := cli.getPutURL(resource, resourceId, spec)
 	location, _, resp, err := cli.httpPut(ctx, urlStr, jsonMarshal(params), async)
 	if err != nil {
@@ -370,7 +398,7 @@ func (cli *ZSHttpClient) getPutURL(resource, resourceId, spec string) string {
 ////////////////////////////// Delete(Delete) ///////////////////////
 
 func (cli *ZSHttpClient) Delete(ctx context.Context, resource, resourceId, deleteMode string) error {
-	return cli.DeleteWithSpec(ctx, resource, resourceId, "", fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	return cli.DeleteWithSpec(ctx, resource, resourceId, "", "deleteMode="+url.QueryEscape(deleteMode), nil)
 }
 
 func (cli *ZSHttpClient) DeleteWithSpec(ctx context.Context, resource, resourceId, spec, paramsStr string, retVal interface{}) error {
@@ -379,6 +407,14 @@ func (cli *ZSHttpClient) DeleteWithSpec(ctx context.Context, resource, resourceI
 }
 
 func (cli *ZSHttpClient) DeleteWithAsync(ctx context.Context, resource, resourceId, spec, paramsStr string, retVal interface{}, async bool) (string, error) {
+	if resourceId == "" && resource == "v1/security-groups/rules" && spec == "" {
+		values, err := url.ParseQuery(paramsStr)
+		if err != nil || len(values["ruleUuids"]) == 0 || checkIDs(values["ruleUuids"]...) != nil {
+			return "", missingTarget(resource)
+		}
+	} else if err := validPathParts(resourceId); err != nil {
+		return "", err
+	}
 	urlStr := cli.getDeleteURL(resource, resourceId, spec, paramsStr)
 	location, _, resp, err := cli.httpDelete(ctx, urlStr, async)
 	if err != nil {

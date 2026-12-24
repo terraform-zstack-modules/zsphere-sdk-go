@@ -26,11 +26,7 @@ func (cli *ZSClient) ChangeSecurityGroupRule(ctx context.Context, uuid string, p
 }
 // ValidateSecurityGroupRule operates on SecurityGroupRule
 func (cli *ZSClient) ValidateSecurityGroupRule(ctx context.Context, uuid string) (*view.SecurityGroupRuleInventoryView, error) {
-	var resp view.SecurityGroupRuleInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/security-groups", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, missingActionParams("ValidateSecurityGroupRuleWithParams")
 }
 // AddSecurityGroupRule adds SecurityGroupRule
 func (cli *ZSClient) AddSecurityGroupRule(ctx context.Context, securityGroupUuid string, params param.AddSecurityGroupRuleParam) (*view.SecurityGroupInventoryView, error) {

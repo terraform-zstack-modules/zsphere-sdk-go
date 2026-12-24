@@ -15,10 +15,16 @@ func (cli *ZSClient) SubmitCreateLoadBalancer(ctx context.Context, params param.
 }
 
 func (cli *ZSClient) SubmitCreateLoadBalancerListener(ctx context.Context, parent string, params param.CreateLoadBalancerListenerParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(parent); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/load-balancers/"+parent+"/listeners", params)
 }
 
 func (cli *ZSClient) SubmitCreateLoadBalancerServerGroup(ctx context.Context, parent string, params param.CreateLoadBalancerServerGroupParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(parent); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/load-balancers/"+parent+"/servergroups", params)
 }
 
@@ -35,6 +41,9 @@ func (cli *ZSClient) SubmitDeleteLoadBalancerServerGroup(ctx context.Context, uu
 }
 
 func (cli *ZSClient) SubmitAddVmNicToLoadBalancer(ctx context.Context, listener, nic string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(listener, nic); err != nil {
+		return "", nil, err
+	}
 	request := param.AddVmNicToLoadBalancerParam{Params: param.AddVmNicToLoadBalancerParamDetail{VmNicUuids: []string{nic}}}
 	return cli.submitNetworkServicePost(ctx, "v1/load-balancers/listeners/"+listener+"/vm-instances/nics", request)
 }

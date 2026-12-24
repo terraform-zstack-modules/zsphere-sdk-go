@@ -14,11 +14,7 @@ var _ view.MapView // avoid unused import
 
 // GetTwoFactorAuthenticationSecret gets TwoFactorAuthenticationSecret by uuid
 func (cli *ZSClient) GetTwoFactorAuthenticationSecret(ctx context.Context) (*view.TwoFactorAuthenticationSecretInventoryView, error) {
-	var resp view.GetTwoFactorAuthenticationSecretView
-	if err := cli.GetWithRespKey(ctx, "v1/twofactorauthentication/secret", "", "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp.Inventory, nil
+	return nil, missingActionParams("GetTwoFactorAuthenticationSecretWithParams")
 }
 // ResetTwoFactorAuthenticationSecret operates on TwoFactorAuthenticationSecret
 func (cli *ZSClient) ResetTwoFactorAuthenticationSecret(ctx context.Context, params param.ResetTwoFactorAuthenticationSecretParam) (*view.TwoFactorAuthenticationSecretInventoryView, error) {

@@ -34,17 +34,7 @@ func (cli *ZSClient) AddImage(ctx context.Context, params param.AddImageParam) (
 
 // AddImageAsync Async
 func (cli *ZSClient) AddImageAsync(ctx context.Context, params param.AddImageParam) (string, error) {
-
-	resource := "images"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/images", "", params, nil, true)
 }
 // QueryImage queries Image list
 func (cli *ZSClient) QueryImage(ctx context.Context, params *param.QueryParam) ([]view.ImageInventoryView, error) {

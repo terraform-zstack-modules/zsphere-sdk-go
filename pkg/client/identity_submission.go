@@ -15,6 +15,9 @@ func (cli *ZSClient) SubmitCreateAccount(ctx context.Context, params param.Creat
 }
 
 func (cli *ZSClient) SubmitUpdateAccount(ctx context.Context, uuid string, params param.UpdateAccountParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	location := cli.getPutURL("v1/accounts", uuid, "")
 	return networkServiceReceipt(cli.httpPut(ctx, location, jsonMarshal(params), true))
 }
@@ -36,10 +39,16 @@ func (cli *ZSClient) SubmitDeleteRole(ctx context.Context, uuid string) (string,
 }
 
 func (cli *ZSClient) SubmitAttachRoleToAccount(ctx context.Context, role, account string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(role, account); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServicePost(ctx, "v1/identities/accounts/"+account+"/roles/"+role, param.AttachRoleToAccountParam{})
 }
 
 func (cli *ZSClient) SubmitDetachRoleFromAccount(ctx context.Context, role, account string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(role, account); err != nil {
+		return "", nil, err
+	}
 	return cli.submitNetworkServiceDelete(ctx, "v1/identities/accounts", account, "roles/"+role, nil)
 }
 

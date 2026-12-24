@@ -35,7 +35,10 @@ func (cli *ZSClient) PageSNSFeiShuAtPerson(ctx context.Context, params *param.Qu
 }
 // RemoveSNSFeiShuAtPerson removes SNSFeiShuAtPerson
 func (cli *ZSClient) RemoveSNSFeiShuAtPerson(ctx context.Context, endpointUuid string, userId string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/feishu", endpointUuid, fmt.Sprintf("at-persons/%s", userId), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(endpointUuid, userId); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/application-endpoints/feishu", endpointUuid, fmt.Sprintf("at-persons/%s", userId), deleteModeQuery(deleteMode), nil)
 }
 // AddSNSFeiShuAtPerson adds SNSFeiShuAtPerson
 func (cli *ZSClient) AddSNSFeiShuAtPerson(ctx context.Context, params param.AddSNSFeiShuAtPersonParam) (*view.SNSFeiShuAtPersonInventoryView, error) {

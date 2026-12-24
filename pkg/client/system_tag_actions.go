@@ -4,6 +4,7 @@ package client
 
 import (
 	"context"
+	"errors"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -34,6 +35,9 @@ func (cli *ZSClient) PageSystemTag(ctx context.Context, params *param.QueryParam
 }
 // UpdateSystemTag updates SystemTag
 func (cli *ZSClient) UpdateSystemTag(ctx context.Context, uuid string, params param.UpdateSystemTagParam) (*view.SystemTagInventoryView, error) {
+	if err := validateTagUpdate(uuid, params); err != nil {
+		return nil, err
+	}
 	resp := view.SystemTagInventoryView{}
 	if err := cli.PutWithSpec(ctx, "v1/system-tags", uuid, "actions", "inventory", map[string]interface{}{
 		"updateSystemTag": params.Params,
@@ -42,11 +46,7 @@ func (cli *ZSClient) UpdateSystemTag(ctx context.Context, uuid string, params pa
 	}
 	return &resp, nil
 }
-// CreateSystemTag creates SystemTag
+// Deprecated: use CreateSystemTagWithParams. The zero-argument form cannot identify a resource.
 func (cli *ZSClient) CreateSystemTag(ctx context.Context) (*view.SystemTagInventoryView, error) {
-	resp := view.SystemTagInventoryView{}
-	if err := cli.Post(ctx, "v1/system-tags", map[string]interface{}{}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return nil, errors.New("resource and tag required: use CreateSystemTagWithParams")
 }

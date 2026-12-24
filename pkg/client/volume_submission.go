@@ -40,11 +40,17 @@ func (cli *ZSClient) SubmitDetachDataVolumeFromVm(ctx context.Context, volumeUUI
 
 // SubmitResizeDataVolume grows a data volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitResizeDataVolume(ctx context.Context, uuid string, params param.ResizeDataVolumeParam) (string, jsonutils.JSONObject, error) {
+	if err := validateResize(uuid, params.Params.Size, nil); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumeResize(ctx, "v1/volumes/data/resize", uuid, params)
 }
 
 // SubmitResizeRootVolume grows a root volume and preserves its API job receipt.
 func (cli *ZSClient) SubmitResizeRootVolume(ctx context.Context, uuid string, params param.ResizeRootVolumeParam) (string, jsonutils.JSONObject, error) {
+	if err := validateResize(uuid, params.Params.Size, params.Params.VmInstanceUuid); err != nil {
+		return "", nil, err
+	}
 	return cli.submitVolumeResize(ctx, "v1/volumes/resize", uuid, params)
 }
 
@@ -59,6 +65,9 @@ func (cli *ZSClient) submitVolumeResize(ctx context.Context, resource, uuid stri
 
 // SubmitDeleteDataVolume follows the server's deletion policy and preserves its receipt.
 func (cli *ZSClient) SubmitDeleteDataVolume(ctx context.Context, uuid string) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	query := url.Values{"deleteMode": {string(param.DeleteModePermissive)}}
 	address := cli.getDeleteURL("v1/volumes", uuid, "", query.Encode())
 	receipt, headers, response, err := cli.httpDelete(ctx, address, true)
@@ -79,6 +88,9 @@ func (cli *ZSClient) SubmitExpungeDataVolume(ctx context.Context, uuid string) (
 }
 
 func (cli *ZSClient) submitDataVolumeAction(ctx context.Context, uuid, operation string, params any) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	address := cli.getPutURL("v1/volumes", uuid, "actions")
 	receipt, headers, response, err := cli.httpPut(ctx, address, jsonMarshal(map[string]any{operation: params}), true)
 	if err == nil && receipt == "" {

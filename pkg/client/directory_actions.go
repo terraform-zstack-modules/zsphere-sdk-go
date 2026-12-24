@@ -45,7 +45,7 @@ func (cli *ZSClient) PageDirectory(ctx context.Context, params *param.QueryParam
 }
 // DeleteDirectory deletes Directory
 func (cli *ZSClient) DeleteDirectory(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/delete/directory", uuid, string(deleteMode))
+	return cli.DeleteDirectoryWithTargets(ctx, uuid, deleteMode)
 }
 // CreateDirectory creates Directory
 func (cli *ZSClient) CreateDirectory(ctx context.Context, params param.CreateDirectoryParam) (*view.DirectoryInventoryView, error) {

@@ -43,6 +43,9 @@ func (cli *ZSClient) CreateSecurityGroup(ctx context.Context, params param.Creat
 }
 // DeleteSecurityGroup deletes SecurityGroup
 func (cli *ZSClient) DeleteSecurityGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
+	if err := checkIDs(uuid); err != nil {
+		return err
+	}
 	return cli.Delete(ctx, "v1/security-groups", uuid, string(deleteMode))
 }
 // UpdateSecurityGroup updates SecurityGroup

@@ -169,8 +169,8 @@ func TestSingleSnapshotAndPartialImage(t *testing.T) {
 	}
 	for _, body := range []string{`{"inventory":{"uuid":"img"},"failures":[{"backupStorageUuid":"store"}]}`, `{"inventory":{}}`, `{"inventory":{"uuid":"img"}}`} {
 		c, n := mockReply(t, 200, body)
-		a, e := c.CreateRootVolumeTemplateFromVolumeSnapshot(ctx, "s", param.CreateRootVolumeTemplateFromVolumeSnapshotParam{})
-		b, f := c.CreateDataVolumeTemplateFromVolumeSnapshot(ctx, "s", param.CreateDataVolumeTemplateFromVolumeSnapshotParam{})
+		a, e := c.CreateRootVolumeTemplateFromVolumeSnapshot(ctx, "s", param.CreateRootVolumeTemplateFromVolumeSnapshotParam{Params: param.CreateRootVolumeTemplateFromVolumeSnapshotParamDetail{Name: "image", BackupStorageUuids: []string{"store"}}})
+		b, f := c.CreateDataVolumeTemplateFromVolumeSnapshot(ctx, "s", param.CreateDataVolumeTemplateFromVolumeSnapshotParam{Params: param.CreateDataVolumeTemplateFromVolumeSnapshotParamDetail{Name: "image", BackupStorageUuids: []string{"store"}}})
 		if strings.Contains(body, "failures") {
 			for _, err := range []error{e, f} {
 				var partial *PartialImageError

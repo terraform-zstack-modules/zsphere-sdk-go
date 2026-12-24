@@ -58,6 +58,9 @@ func (cli *ZSClient) submitSnapshotDeletion(ctx context.Context, resource, uuid 
 }
 
 func (cli *ZSClient) submitSnapshotRevert(ctx context.Context, resource, uuid string, params any) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(uuid); err != nil {
+		return "", nil, err
+	}
 	address := cli.getPutURL(resource, uuid, "actions")
 	receipt, headers, response, err := cli.httpPut(ctx, address, jsonMarshal(params), true)
 	if err == nil && receipt == "" {

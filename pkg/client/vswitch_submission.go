@@ -33,6 +33,9 @@ type l2ClusterAttachRequest struct {
 }
 
 func (cli *ZSClient) SubmitAttachL2NetworkToCluster(ctx context.Context, network, cluster string, params param.AttachL2NetworkToClusterParam) (string, jsonutils.JSONObject, error) {
+	if err := checkIDs(network, cluster); err != nil {
+		return "", nil, err
+	}
 	request := l2ClusterAttachRequest{BaseParam: params.BaseParam, Params: params.Params}
 	return cli.submitNetworkServicePost(ctx, "v1/l2-networks/"+network+"/clusters/"+cluster, request)
 }

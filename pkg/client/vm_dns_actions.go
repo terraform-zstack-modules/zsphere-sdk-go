@@ -14,19 +14,9 @@ var _ view.MapView // avoid unused import
 
 // GetVmDns gets VmDns by uuid
 func (cli *ZSClient) GetVmDns(ctx context.Context, uuid string) (*view.VmDnsInventoryView, error) {
-	var resp view.VmDnsInventoryView
-	if err := cli.GetWithRespKey(ctx, "v1/vm-instances", uuid, "", nil, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.GetVmDnsList(ctx, uuid))
 }
 // SetVmDns operates on VmDns
 func (cli *ZSClient) SetVmDns(ctx context.Context, vmInstanceUuid string, params param.SetVmDnsParam) (*view.VmDnsInventoryView, error) {
-	resp := view.VmDnsInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/vm-instances", vmInstanceUuid, "actions", "inventories", map[string]interface{}{
-		"setVmDns": params.Params,
-	}, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.SetVmDnsList(ctx, vmInstanceUuid, params))
 }

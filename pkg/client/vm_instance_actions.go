@@ -81,10 +81,14 @@ func (cli *ZSClient) RebootVmInstance(ctx context.Context, uuid string, params p
 }
 // UpdateVmInstance updates VmInstance
 func (cli *ZSClient) UpdateVmInstance(ctx context.Context, uuid string, params param.UpdateVmInstanceParam) (*view.VmInstanceInventoryView, error) {
+	if err := checkIDs(uuid); err != nil {
+		return nil, err
+	}
+	if err := validateTags(params.SystemTags); err != nil {
+		return nil, err
+	}
 	resp := view.VmInstanceInventoryView{}
-	if err := cli.PutWithSpec(ctx, "v1/vm-instances", uuid, "actions", "inventory", map[string]interface{}{
-		"updateVmInstance": params.Params,
-	}, &resp); err != nil {
+	if err := cli.PutWithSpec(ctx, "v1/vm-instances", uuid, "actions", "inventory", params, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil

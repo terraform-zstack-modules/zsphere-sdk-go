@@ -23,5 +23,8 @@ func (cli *ZSClient) AddSNSSmsReceiver(ctx context.Context, params param.AddSNSS
 }
 // RemoveSNSSmsReceiver removes SNSSmsReceiver
 func (cli *ZSClient) RemoveSNSSmsReceiver(ctx context.Context, endpointUuid string, phoneNumber string, deleteMode param.DeleteMode) error {
-	return cli.DeleteWithSpec(ctx, "v1/sns/sms-endpoints", endpointUuid, fmt.Sprintf("receivers/%s", phoneNumber), fmt.Sprintf("deleteMode=%s", deleteMode), nil)
+	if err := validPathParts(endpointUuid, phoneNumber); err != nil {
+		return err
+	}
+	return cli.DeleteWithSpec(ctx, "v1/sns/sms-endpoints", endpointUuid, fmt.Sprintf("receivers/%s", phoneNumber), deleteModeQuery(deleteMode), nil)
 }

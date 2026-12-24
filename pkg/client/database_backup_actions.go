@@ -28,17 +28,7 @@ func (cli *ZSClient) CreateDatabaseBackup(ctx context.Context, params param.Crea
 
 // CreateDatabaseBackupAsync Async
 func (cli *ZSClient) CreateDatabaseBackupAsync(ctx context.Context, params param.CreateDatabaseBackupParam) (string, error) {
-
-	resource := "database-backups"
-	responseKey := ""
-	var retVal interface{}
-
-	apiId, err := cli.PostWithAsync(ctx, resource, responseKey, params, retVal, true)
-	if err != nil {
-		return "", err
-	}
-
-	return apiId, nil
+	return cli.PostWithAsync(ctx, "v1/database-backups", "", params, nil, true)
 }
 // QueryDatabaseBackup queries DatabaseBackup list
 func (cli *ZSClient) QueryDatabaseBackup(ctx context.Context, params *param.QueryParam) ([]view.DatabaseBackupInventoryView, error) {

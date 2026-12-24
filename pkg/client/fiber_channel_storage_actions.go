@@ -4,7 +4,6 @@ package client
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/param"
 	"github.com/terraform-zstack-modules/zsphere-sdk-go/pkg/view"
@@ -15,11 +14,7 @@ var _ view.MapView // avoid unused import
 
 // RefreshFiberChannelStorage operates on FiberChannelStorage
 func (cli *ZSClient) RefreshFiberChannelStorage(ctx context.Context, params param.RefreshFiberChannelStorageParam) (*view.FiberChannelStorageInventoryView, error) {
-	resp := view.FiberChannelStorageInventoryView{}
-	if err := cli.PostWithRespKey(ctx, fmt.Sprintf("v1/storage-devices/fiber-channel/controllers"), "inventories", params, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return singleResult(cli.RefreshFiberChannelStorageList(ctx, params))
 }
 // QueryFiberChannelStorage queries FiberChannelStorage list
 func (cli *ZSClient) QueryFiberChannelStorage(ctx context.Context, params *param.QueryParam) ([]view.FiberChannelStorageInventoryView, error) {
