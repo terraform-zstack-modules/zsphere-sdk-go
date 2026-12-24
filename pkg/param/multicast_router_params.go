@@ -19,13 +19,3 @@ type CreateMulticastRouterParam struct {
 	BaseParam
 	Params CreateMulticastRouterParamDetail `json:"params"`
 }
-// DeleteMulticastRouterParamDetail DeleteMulticastRouter detail param
-type DeleteMulticastRouterParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteMulticastRouterParam DeleteMulticastRouter request param
-type DeleteMulticastRouterParam struct {
-	BaseParam
-	Params DeleteMulticastRouterParamDetail `json:"deleteMulticastRouter"`
-}

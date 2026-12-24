@@ -41,9 +41,3 @@ type QueryVCenterView struct {
 type UpdateVCenterEventView struct {
 	Inventory VCenterInventoryView `json:"inventory,omitempty"`
 }
-
-// DeleteVCenterEventView DeleteVCenterEvent
-type DeleteVCenterEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-

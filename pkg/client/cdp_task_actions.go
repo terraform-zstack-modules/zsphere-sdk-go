@@ -41,10 +41,6 @@ func (cli *ZSClient) PageCdpTask(ctx context.Context, params *param.QueryParam) 
 	total, err := cli.Page(ctx, "v1/cdp-task", params, &cdpTasks)
 	return cdpTasks, total, err
 }
-// DeleteCdpTask deletes CdpTask
-func (cli *ZSClient) DeleteCdpTask(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/cdp-task", uuid, string(deleteMode))
-}
 // UpdateCdpTask updates CdpTask
 func (cli *ZSClient) UpdateCdpTask(ctx context.Context, uuid string, params param.UpdateCdpTaskParam) (*view.CdpTaskInventoryView, error) {
 	resp := view.CdpTaskInventoryView{}

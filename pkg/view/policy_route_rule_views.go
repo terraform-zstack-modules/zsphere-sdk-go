@@ -30,9 +30,3 @@ type QueryPolicyRouteRuleView struct {
 type CreatePolicyRouteRuleEventView struct {
 	Inventory PolicyRouteRuleInventoryView `json:"inventory,omitempty"`
 }
-
-// DeletePolicyRouteRuleEventView DeletePolicyRouteRuleEvent
-type DeletePolicyRouteRuleEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-

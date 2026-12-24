@@ -31,10 +31,6 @@ func (cli *ZSClient) UpdatePolicyRouteRuleSet(ctx context.Context, uuid string, 
 	}
 	return &resp, nil
 }
-// DeletePolicyRouteRuleSet deletes PolicyRouteRuleSet
-func (cli *ZSClient) DeletePolicyRouteRuleSet(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/policy-routes/ruleSets", uuid, string(deleteMode))
-}
 // QueryPolicyRouteRuleSet queries PolicyRouteRuleSet list
 func (cli *ZSClient) QueryPolicyRouteRuleSet(ctx context.Context, params *param.QueryParam) ([]view.PolicyRouteRuleSetInventoryView, error) {
 	var resp []view.PolicyRouteRuleSetInventoryView

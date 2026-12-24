@@ -41,10 +41,6 @@ func (cli *ZSClient) CreateSlbGroup(ctx context.Context, params param.CreateSlbG
 	}
 	return &resp, nil
 }
-// DeleteSlbGroup deletes SlbGroup
-func (cli *ZSClient) DeleteSlbGroup(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/load-balancers/slb/group", uuid, string(deleteMode))
-}
 // UpdateSlbGroup updates SlbGroup
 func (cli *ZSClient) UpdateSlbGroup(ctx context.Context, uuid string, params param.UpdateSlbGroupParam) (*view.SlbGroupInventoryView, error) {
 	resp := view.SlbGroupInventoryView{}

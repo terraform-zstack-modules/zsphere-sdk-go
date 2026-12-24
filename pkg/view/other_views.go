@@ -653,11 +653,6 @@ type GetVmNicAttachedNetworkServiceView struct {
 	NetworkServices []string `json:"networkServices,omitempty"`
 }
 
-// DeleteFirewallRuleSetEventView DeleteFirewallRuleSetEvent
-type DeleteFirewallRuleSetEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // GetVmHostnameView GetVmHostname
 type GetVmHostnameView struct {
 	Hostname string `json:"hostname,omitempty"`
@@ -1306,11 +1301,6 @@ type GetSpiceCertificatesView struct {
 	CertificateStr string `json:"certificateStr,omitempty"`
 }
 
-// DeleteFirewallIpSetTemplateEventView DeleteFirewallIpSetTemplateEvent
-type DeleteFirewallIpSetTemplateEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // SNSDingTalkTestConnectionEventView SNSDingTalkTestConnectionEvent
 type SNSDingTalkTestConnectionEventView struct {
 	Connected bool `json:"connected,omitempty"`
@@ -1347,11 +1337,6 @@ type DetachMonitorTriggerActionFromTriggerEventView struct {
 
 // DetachPolicyRouteRuleSetFromL3EventView DetachPolicyRouteRuleSetFromL3Event
 type DetachPolicyRouteRuleSetFromL3EventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
-// DeleteFirewallRuleTemplateEventView DeleteFirewallRuleTemplateEvent
-type DeleteFirewallRuleTemplateEventView struct {
 	Success bool `json:"success,omitempty"`
 }
 
@@ -1404,11 +1389,6 @@ type UninstallSoftwarePackageEventView struct {
 // GetTextTemplateArgView GetTextTemplateArg
 type GetTextTemplateArgView struct {
 	DefaultSupportedParams map[string]interface{} `json:"defaultSupportedParams,omitempty"`
-}
-
-// DeleteFirewallEventView DeleteFirewallEvent
-type DeleteFirewallEventView struct {
-	Success bool `json:"success,omitempty"`
 }
 
 // GetVmCapabilitiesView GetVmCapabilities
@@ -2121,11 +2101,6 @@ type RevokeMonitorTemplateFromMonitorGroupEventView struct {
 	Success bool `json:"success,omitempty"`
 }
 
-// DeleteFirewallRuleEventView DeleteFirewallRuleEvent
-type DeleteFirewallRuleEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // ShareResourceEventView ShareResourceEvent
 type ShareResourceEventView struct {
 	Success bool `json:"success,omitempty"`
@@ -2461,4 +2436,3 @@ type SetVmInstanceHaLevelEventView struct {
 type RemoveVRouterNetworksFromFlowMeterEventView struct {
 	Success bool `json:"success,omitempty"`
 }
-

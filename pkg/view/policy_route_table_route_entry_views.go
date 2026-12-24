@@ -16,11 +16,6 @@ type PolicyRouteTableRouteEntryInventoryView struct {
 	Distance int `json:"distance,omitempty"`
 }
 
-// DeletePolicyRouteTableRouteEntryEventView DeletePolicyRouteTableRouteEntryEvent
-type DeletePolicyRouteTableRouteEntryEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // QueryPolicyRouteTableRouteEntryView QueryPolicyRouteTableRouteEntry
 type QueryPolicyRouteTableRouteEntryView struct {
 	Inventories []PolicyRouteTableRouteEntryInventoryView `json:"inventories,omitempty"`
@@ -30,4 +25,3 @@ type QueryPolicyRouteTableRouteEntryView struct {
 type CreatePolicyRouteTableRouteEntryEventView struct {
 	Inventory PolicyRouteTableRouteEntryInventoryView `json:"inventory,omitempty"`
 }
-

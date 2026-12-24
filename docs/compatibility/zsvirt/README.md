@@ -2,9 +2,25 @@
 
 **Unreleased changes against v1.1.4 (77cdf0c).** The reference management source is f47403fa. Selected operations passed lab checks on ZSVirt 1.2.0.60. A published module still requires independent verification.
 
+## Removed deletion methods
+
+**Breaking change for callers of the following 16 methods.** ZSVirt excludes these operations from its product scope. The SDK removes the methods and their dedicated `Param`, `ParamDetail` and `EventView` types. Remove references before upgrading. There is no equivalent ZSVirt operation. Do not substitute a parent resource delete.
+
+| Area | Removed ZSClient methods |
+|---|---|
+| CDP | `DeleteCdpPolicy`, `DeleteCdpTask` |
+| Flow monitoring | `DeleteFlowCollector`, `DeleteFlowMeter` |
+| Multicast | `DeleteMulticastRouter` |
+| VPC firewall | `DeleteFirewall`, `DeleteFirewallRule`, `DeleteFirewallRuleSet`, `DeleteFirewallIpSetTemplate`, `DeleteFirewallRuleTemplate` |
+| Policy routing | `DeletePolicyRouteRule`, `DeletePolicyRouteRuleSet`, `DeletePolicyRouteTable`, `DeletePolicyRouteTableRouteEntry` |
+| SLB | `DeleteSlbGroup` |
+| VMware | `DeleteVCenter` |
+
+`DeleteVxlanL2Network` remains available at `DELETE /v1/l2-networks/vxlan/{uuid}`. Verify the target is the intended VXLAN network before deleting it. The server declares this route on `APIDeleteVxlanL2Network` with `@NoSDK` and `@NoDoc`. Preserve the client method when updating generated sources. [Scope tests](../../../pkg/client/delete_scope_test.go) check the exclusions and the VXLAN request.
+
 ## Action migration and regeneration checks
 
-A missing scope now stops the request locally. Use the typed methods in [delete targets](../../../pkg/client/delete_targets.go) and [action results](../../../pkg/client/action_results.go). Existing signatures remain available. Check errors before relying on a previous call pattern.
+A missing scope now stops the request locally. Use the typed methods in [delete targets](../../../pkg/client/delete_targets.go) and [action results](../../../pkg/client/action_results.go). Check errors before relying on a previous call pattern.
 
 | Intent | Required input and effect |
 |---|---|

@@ -1804,11 +1804,6 @@ func (cli *ZSClient) GetVmNicAttachedNetworkService(ctx context.Context, uuid st
 	return readAction[view.GetVmNicAttachedNetworkServiceView](ctx, cli, "v1/vm-instances/nics/{id}/attached-networkservices", uuid, "", nil)
 }
 
-// DeleteFirewallRuleSet deletes FirewallRuleSet
-func (cli *ZSClient) DeleteFirewallRuleSet(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpcfirewalls/ruleSets", uuid, string(deleteMode))
-}
-
 // GetVmHostname gets VmHostname by uuid
 func (cli *ZSClient) GetVmHostname(ctx context.Context, uuid string) (*view.GetVmHostnameView, error) {
 	if err := checkIDs(uuid); err != nil {
@@ -3748,11 +3743,6 @@ func (cli *ZSClient) SyncDatabaseBackupFromImageStoreBackupStorage(ctx context.C
 	return &resp, nil
 }
 
-// DeleteFirewallIpSetTemplate deletes FirewallIpSetTemplate
-func (cli *ZSClient) DeleteFirewallIpSetTemplate(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpcfirewalls/ipset/templates", uuid, string(deleteMode))
-}
-
 // SNSDingTalkTestConnection operates on DingTalkTestConnection
 func (cli *ZSClient) SNSDingTalkTestConnection(ctx context.Context, params param.SNSDingTalkTestConnectionParam) (*view.SNSDingTalkTestConnectionEventView, error) {
 	resp := view.SNSDingTalkTestConnectionEventView{}
@@ -3853,11 +3843,6 @@ func (cli *ZSClient) CreateL2TfNetwork(ctx context.Context, params param.CreateL
 		return nil, err
 	}
 	return &resp, nil
-}
-
-// DeleteFirewallRuleTemplate deletes FirewallRuleTemplate
-func (cli *ZSClient) DeleteFirewallRuleTemplate(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpcfirewalls/rules/templates", uuid, string(deleteMode))
 }
 
 // GetInterdependentL3NetworksImages gets InterdependentL3NetworksImages by uuid
@@ -4010,11 +3995,6 @@ func (cli *ZSClient) GetTextTemplateArg(ctx context.Context) (*view.GetTextTempl
 		return nil, err
 	}
 	return &resp, nil
-}
-
-// DeleteFirewall deletes Firewall
-func (cli *ZSClient) DeleteFirewall(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpcfirewalls", uuid, string(deleteMode))
 }
 
 // GetPciDeviceSpecCandidates gets PciDeviceSpecCandidates by uuid
@@ -6275,11 +6255,6 @@ func (cli *ZSClient) RevokeMonitorTemplateFromMonitorGroup(ctx context.Context, 
 		return err
 	}
 	return cli.DeleteWithSpec(ctx, "v1/zwatch/monitortemplates", templateUuid, fmt.Sprintf("monitorgroups/%s", groupUuid), deleteModeQuery(deleteMode), nil)
-}
-
-// DeleteFirewallRule deletes FirewallRule
-func (cli *ZSClient) DeleteFirewallRule(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vpcfirewalls/rules", uuid, string(deleteMode))
 }
 
 // ShareResource operates on ShareResource

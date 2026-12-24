@@ -13,10 +13,6 @@ import (
 var _ = param.BaseParam{} // avoid unused import
 var _ view.MapView // avoid unused import
 
-// DeleteCdpPolicy deletes CdpPolicy
-func (cli *ZSClient) DeleteCdpPolicy(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/cdp-backup-storage/policy", uuid, string(deleteMode))
-}
 // CreateCdpPolicy creates CdpPolicy
 func (cli *ZSClient) CreateCdpPolicy(ctx context.Context, params param.CreateCdpPolicyParam) (*view.CdpPolicyInventoryView, error) {
 	resp := view.CdpPolicyInventoryView{}

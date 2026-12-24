@@ -20,11 +20,6 @@ type CdpPolicyInventoryView struct {
 	RecoveryPointPerSecond int `json:"recoveryPointPerSecond,omitempty"`
 }
 
-// DeleteCdpPolicyEventView DeleteCdpPolicyEvent
-type DeleteCdpPolicyEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // CreateCdpPolicyEventView CreateCdpPolicyEvent
 type CreateCdpPolicyEventView struct {
 	Inventory CdpPolicyInventoryView `json:"inventory,omitempty"`
@@ -39,4 +34,3 @@ type QueryCdpPolicyView struct {
 type UpdateCdpPolicyEventView struct {
 	Inventory CdpPolicyInventoryView `json:"inventory,omitempty"`
 }
-

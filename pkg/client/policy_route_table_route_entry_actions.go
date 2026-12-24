@@ -13,10 +13,6 @@ import (
 var _ = param.BaseParam{} // avoid unused import
 var _ view.MapView // avoid unused import
 
-// DeletePolicyRouteTableRouteEntry deletes PolicyRouteTableRouteEntry
-func (cli *ZSClient) DeletePolicyRouteTableRouteEntry(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/policy-routes/routes", uuid, string(deleteMode))
-}
 // QueryPolicyRouteTableRouteEntry queries PolicyRouteTableRouteEntry list
 func (cli *ZSClient) QueryPolicyRouteTableRouteEntry(ctx context.Context, params *param.QueryParam) ([]view.PolicyRouteTableRouteEntryInventoryView, error) {
 	var resp []view.PolicyRouteTableRouteEntryInventoryView

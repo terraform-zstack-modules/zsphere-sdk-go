@@ -24,16 +24,6 @@ type CreateSlbGroupParam struct {
 	BaseParam
 	Params CreateSlbGroupParamDetail `json:"params"`
 }
-// DeleteSlbGroupParamDetail DeleteSlbGroup detail param
-type DeleteSlbGroupParamDetail struct {
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteSlbGroupParam DeleteSlbGroup request param
-type DeleteSlbGroupParam struct {
-	BaseParam
-	Params DeleteSlbGroupParamDetail `json:"deleteSlbGroup"`
-}
 // UpdateSlbGroupParamDetail UpdateSlbGroup detail param
 type UpdateSlbGroupParamDetail struct {
 	Name string `json:"name,omitempty"`

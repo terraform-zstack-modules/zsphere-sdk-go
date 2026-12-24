@@ -13,10 +13,6 @@ import (
 var _ = param.BaseParam{} // avoid unused import
 var _ view.MapView // avoid unused import
 
-// DeleteFlowCollector deletes FlowCollector
-func (cli *ZSClient) DeleteFlowCollector(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/flowmeters/collectors", uuid, string(deleteMode))
-}
 // CreateFlowCollector creates FlowCollector
 func (cli *ZSClient) CreateFlowCollector(ctx context.Context, flowMeterUuid string, params param.CreateFlowCollectorParam) (*view.FlowCollectorInventoryView, error) {
 	resp := view.FlowCollectorInventoryView{}

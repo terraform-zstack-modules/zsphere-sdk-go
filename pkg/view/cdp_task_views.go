@@ -34,13 +34,7 @@ type QueryCdpTaskView struct {
 	Inventories []CdpTaskInventoryView `json:"inventories,omitempty"`
 }
 
-// DeleteCdpTaskEventView DeleteCdpTaskEvent
-type DeleteCdpTaskEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // UpdateCdpTaskEventView UpdateCdpTaskEvent
 type UpdateCdpTaskEventView struct {
 	Inventory CdpTaskInventoryView `json:"inventory,omitempty"`
 }
-

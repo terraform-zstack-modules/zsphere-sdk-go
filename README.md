@@ -8,7 +8,7 @@ This repository provides a Go SDK for interacting with the ZSphere platform API.
 
 ### Features
 
-- Complete API coverage for ZSphere platform
+- ZSphere management operations with [documented API scope and migration guidance](docs/compatibility/zsvirt/README.md#removed-deletion-methods)
 - Type-safe Go client for ZSphere API operations
 - Support for authentication and session management
 - Structured request and response handling

@@ -21,10 +21,6 @@ func (cli *ZSClient) CreatePolicyRouteTable(ctx context.Context, params param.Cr
 	}
 	return &resp, nil
 }
-// DeletePolicyRouteTable deletes PolicyRouteTable
-func (cli *ZSClient) DeletePolicyRouteTable(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/policy-routes/tables", uuid, string(deleteMode))
-}
 // QueryPolicyRouteTable queries PolicyRouteTable list
 func (cli *ZSClient) QueryPolicyRouteTable(ctx context.Context, params *param.QueryParam) ([]view.PolicyRouteTableInventoryView, error) {
 	var resp []view.PolicyRouteTableInventoryView

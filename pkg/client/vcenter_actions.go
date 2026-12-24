@@ -61,7 +61,3 @@ func (cli *ZSClient) UpdateVCenter(ctx context.Context, uuid string, params para
 	}
 	return &resp, nil
 }
-// DeleteVCenter deletes VCenter
-func (cli *ZSClient) DeleteVCenter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/vcenters", uuid, string(deleteMode))
-}

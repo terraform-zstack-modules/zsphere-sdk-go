@@ -31,13 +31,7 @@ type UpdatePolicyRouteRuleSetEventView struct {
 	Inventory PolicyRouteRuleSetInventoryView `json:"inventory,omitempty"`
 }
 
-// DeletePolicyRouteRuleSetEventView DeletePolicyRouteRuleSetEvent
-type DeletePolicyRouteRuleSetEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // QueryPolicyRouteRuleSetView QueryPolicyRouteRuleSet
 type QueryPolicyRouteRuleSetView struct {
 	Inventories []PolicyRouteRuleSetInventoryView `json:"inventories,omitempty"`
 }
-

@@ -41,7 +41,3 @@ func (cli *ZSClient) PageMulticastRouter(ctx context.Context, params *param.Quer
 	total, err := cli.Page(ctx, "v1/multicast/virtual-routers", params, &multicastRouters)
 	return multicastRouters, total, err
 }
-// DeleteMulticastRouter deletes MulticastRouter
-func (cli *ZSClient) DeleteMulticastRouter(ctx context.Context, uuid string, deleteMode param.DeleteMode) error {
-	return cli.Delete(ctx, "v1/multicast/virtual-routers", uuid, string(deleteMode))
-}

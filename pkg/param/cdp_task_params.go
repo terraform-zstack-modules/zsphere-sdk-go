@@ -26,17 +26,6 @@ type CreateCdpTaskParam struct {
 	BaseParam
 	Params CreateCdpTaskParamDetail `json:"params"`
 }
-// DeleteCdpTaskParamDetail DeleteCdpTask detail param
-type DeleteCdpTaskParamDetail struct {
-	Force *bool `json:"force,omitempty"`
-	DeleteMode *string `json:"deleteMode,omitempty"`
-}
-
-// DeleteCdpTaskParam DeleteCdpTask request param
-type DeleteCdpTaskParam struct {
-	BaseParam
-	Params DeleteCdpTaskParamDetail `json:"deleteCdpTask"`
-}
 // UpdateCdpTaskParamDetail UpdateCdpTask detail param
 type UpdateCdpTaskParamDetail struct {
 	Name string `json:"name,omitempty"`

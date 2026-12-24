@@ -34,13 +34,7 @@ type CreateFlowMeterEventView struct {
 	Inventory FlowMeterInventoryView `json:"inventory,omitempty"`
 }
 
-// DeleteFlowMeterEventView DeleteFlowMeterEvent
-type DeleteFlowMeterEventView struct {
-	Success bool `json:"success,omitempty"`
-}
-
 // UpdateFlowMeterEventView UpdateFlowMeterEvent
 type UpdateFlowMeterEventView struct {
 	Inventory FlowMeterInventoryView `json:"inventory,omitempty"`
 }
-
